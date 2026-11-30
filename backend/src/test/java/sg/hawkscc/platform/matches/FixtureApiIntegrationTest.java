@@ -270,4 +270,35 @@ class FixtureApiIntegrationTest {
                 "date", today().toString(), "time", "10:00")).status()).isEqualTo(400);
         assertThat(call(HttpMethod.GET, "/api/fixtures/" + UUID.randomUUID(), admin, null).status()).isEqualTo(404);
     }
+
+    @Test
+    void membersGetAPrivateCalendarLinkWithTheClubsFixtures() {
+        String[] p = player("Calendar User");
+        String opponent = "Calendar Rivals " + UUID.randomUUID().toString().substring(0, 6);
+        String id = (String) fixture(opponent, today().plusDays(6), "09:30").fixture().get("id");
+        call(HttpMethod.PUT, "/api/fixtures/" + id + "/availability", p[1], Map.of("status", "yes"));
+
+        assertThat(call(HttpMethod.GET, "/api/me/calendar", null, null).status()).isEqualTo(401);
+        assertThat(call(HttpMethod.GET, "/api/me/calendar", p[1], null).get("active")).isEqualTo(false);
+        Result created = call(HttpMethod.POST, "/api/me/calendar", p[1], null);
+        String url = (String) created.get("url");
+        assertThat(url).startsWith("http://localhost:8081/api/calendar/").endsWith(".ics");
+        String path = url.substring("http://localhost:8081".length());
+
+        // Calendar apps fetch it without signing in.
+        String raw = http.get().uri(path).retrieve().body(String.class);
+        assertThat(raw).startsWith("BEGIN:VCALENDAR\r\n").contains("END:VCALENDAR");
+        String ics = raw.replace("\r\n ", ""); // unfold long lines
+        assertThat(ics).contains("SUMMARY:Hawks CC vs " + opponent).contains("UID:" + id + "@hawkscc")
+                .contains("Your availability: yes").contains("LOCATION:Kallang Cricket Field");
+        assertThat(ics).contains("DTSTART:" + today().plusDays(6).toString().replace("-", "") + "T013000Z");
+
+        // A new link turns the old one off; turning it off stops it too.
+        String second = (String) call(HttpMethod.POST, "/api/me/calendar", p[1], null).get("url");
+        assertThat(call(HttpMethod.GET, path, null, null).status()).isEqualTo(404);
+        assertThat(call(HttpMethod.GET, second.substring("http://localhost:8081".length()), null, null).status()).isEqualTo(200);
+        assertThat(call(HttpMethod.DELETE, "/api/me/calendar", p[1], null).status()).isEqualTo(204);
+        assertThat(call(HttpMethod.GET, second.substring("http://localhost:8081".length()), null, null).status()).isEqualTo(404);
+        assertThat(call(HttpMethod.GET, "/api/calendar/made-up-token.ics", null, null).status()).isEqualTo(404);
+    }
 }
