@@ -42,7 +42,7 @@ progress reports themselves live in the Obsidian vault, not in this repo.
 | 12 | Fixtures and results | 2 | CR-1 | Done | Entered by admins in the app; importing from SCA waits on Q4 |
 | 13 | Availability and XI selection | 2 | CR-2, CR-3 | Done | One squad for now; no reminders or push when the team is announced |
 | 14 | Announcements with replies and reactions | 2 | CO-1, CO-2 | Done | Audience is all members; optional email copy. No attachments, scheduling or push yet |
-| 15 | Push and email notifications, with preferences | 2 | CO-3 | Not started | — |
+| 15 | Push and email notifications, with preferences | 2 | CO-3 | Built (push for notices, team picks, cancellations; per-topic settings). Needs the installed phone app (EAS build) to receive | `claude/push-notifications` |
 | 16 | Stats import, API and app Stats tab | 3 | CR-4, CR-5, CR-6 | Done | BPL 2025 + SCA Div 3 2025 bundled and added up per player; admins import more from the app |
 | 17 | Stats import screen with preview | 3 | CR-5 | Done | Paste a table, check what it would do (new names, warnings, errors), then import |
 | 18 | Link one player's names across sources | 3 | CR-4 | Done | From the Import stats screen; Vishal link still unconfirmed (Q23) |

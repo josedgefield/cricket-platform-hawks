@@ -19,7 +19,7 @@ The `comms` module (`V6__announcements.sql`, `/api/notices/*`, `/api/admin/notic
 - **Email copy:** optional, to active members, sent in the background. The notice records how many were sent and how many failed.
 - **Withdraw:** hides a notice from members and keeps it for the record.
 
-**Not built yet:** push notifications, scheduling and expiry, attachments, per-category preferences.
+**Not built yet:** scheduling and expiry, attachments, per-category preferences.
 
 ## Availability & selection
 - Each fixture has availability options **Available / Maybe / Unavailable**, plus a note (e.g. "can only bat").
@@ -45,6 +45,15 @@ The `comms` module (`V6__announcements.sql`, `/api/notices/*`, `/api/admin/notic
 - **Preferences** are set per category (finance, matches, announcements, social). Finance receipts and security emails can't be disabled.
 - **Privacy:** push text never includes amounts or other people's names. For example, *"Payment update — tap to view"*.
 - **Reliability:** an outbox table is processed by a scheduled job in the backend, with retries and backoff. Bad push tokens are pruned from Expo receipts. Failures go to Sentry.
+
+### What's built (push)
+- **Module `notify`** (`V11__push_notifications.sql`): `push_devices` (one row per phone token, disabled on sign-out or when Expo reports `DeviceNotRegistered`), `notification_settings` (no row = on), `push_sends` (one summary row per send: devices, sent, failed, error).
+- **API:** `POST /api/me/devices` and `DELETE /api/me/devices` (`{token, platform}`), `GET/PUT /api/me/notifications` (`{"notices": false}`).
+- **Sends:** a new notice → everyone (title only, "Tap to read it"); a team announced → only the newly picked players ("You're in the team vs X", time and venue); a fixture cancelled → everyone. Tapping opens the notice or match.
+- **Delivery:** Expo push API with 10 s timeouts and two retries with backoff, in batches of 100, in the background so it never delays the action. Settings: `HAWKS_PUSH_TRANSPORT` (`expo`, or `outbox` to only log), optional `EXPO_ACCESS_TOKEN`.
+- **Simplification for now:** sends are fire-and-forget from a background thread, not a durable outbox; a server restart mid-send loses the rest of that send (recorded as unfinished in `push_sends`). Expo *receipts* aren't polled yet, so tokens Apple/Google reject later are only pruned on the next send's ticket error.
+- **App:** More → Notifications: turn on for this phone (asks permission), per-topic toggles. Registration is refreshed on sign-in only if permission was already given; sign-out unregisters the phone. The web build can't receive push.
+- **Needs:** an installed app built with EAS (`eas build`) with an EAS project id; Expo Go and the web demo don't receive them.
 - **Quiet hours** are 22:00–07:00 SGT for non-urgent categories.
 
 ## Calendar

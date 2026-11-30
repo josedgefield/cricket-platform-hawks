@@ -52,6 +52,11 @@ hawks:
     from: ${HAWKS_MAIL_FROM:Hawks CC <no-reply@localhost>}
   app:
     base-url: ${HAWKS_APP_BASE_URL:http://localhost:8081}
+  push:
+    # expo: send through Expo's push service (phones running the installed app); outbox: log only.
+    transport: ${HAWKS_PUSH_TRANSPORT:expo}
+    # Optional: only needed if "enhanced push security" is turned on in the Expo account.
+    expo-access-token: ${EXPO_ACCESS_TOKEN:}
   identity:
     # Admins and superusers need two-step sign-in (an authenticator app) for admin features.
     require-two-factor-for-admins: ${HAWKS_REQUIRE_2FA:true}

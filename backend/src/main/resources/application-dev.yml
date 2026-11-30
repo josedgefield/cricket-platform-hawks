@@ -22,6 +22,9 @@ logging:
     sg.hawkscc: DEBUG
 
 hawks:
+  push:
+    # Logged, not sent.
+    transport: outbox
   cors:
     # Expo web dev server (npx expo start --web) and the static prototype
     # (design/prototype, served with python -m http.server 8000).

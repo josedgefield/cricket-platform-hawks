@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { api, ApiError, type Member, setAuthToken, setUnauthorizedHandler } from '@/lib/api';
+import { registerForPush, unregisterPush } from '@/lib/push';
 import { clearSession, loadSession, saveSession } from '@/lib/token-store';
 
 type Stored = { token: string; member: Member };
@@ -42,6 +43,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAuthToken(token);
     await saveSession(JSON.stringify({ token, member }));
     setState({ status: 'signedIn', token, member });
+    // Keeps this phone's push registration current (only if notifications were already allowed).
+    void registerForPush(false);
   }, []);
 
   useEffect(() => {
@@ -94,6 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       completeSignIn: remember,
       signOut: async () => {
+        await unregisterPush();
         try {
           await api.signOut();
         } catch {

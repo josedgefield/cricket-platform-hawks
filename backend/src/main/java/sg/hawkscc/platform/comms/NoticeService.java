@@ -21,6 +21,8 @@ import sg.hawkscc.platform.comms.NoticeRepository.NoticeRow;
 import sg.hawkscc.platform.identity.CurrentMember;
 import sg.hawkscc.platform.identity.MailGateway;
 import sg.hawkscc.platform.identity.Role;
+import sg.hawkscc.platform.notify.PushService;
+import sg.hawkscc.platform.notify.Topic;
 
 /**
  * Club notices (docs/07). Admins and superusers write, pin, edit and withdraw them; every
@@ -43,10 +45,12 @@ public class NoticeService {
     private final MailGateway mail;
     private final String baseUrl;
     private final Executor background;
+    private final PushService push;
 
     public NoticeService(NoticeRepository repo, AuditLog audit, ClubContext club, TransactionTemplate tx,
                          MailGateway mail, @Value("${hawks.app.base-url}") String baseUrl,
-                         @Value("${hawks.comms.email-in-background:true}") boolean inBackground) {
+                         @Value("${hawks.comms.email-in-background:true}") boolean inBackground, PushService push) {
+        this.push = push;
         this.repo = repo;
         this.audit = audit;
         this.club = club;
@@ -147,6 +151,8 @@ public class NoticeService {
             // The same form arrived twice at once: the other request published it.
             return notice(actor, repo.findByRequestKey(clubId, key).orElseThrow(() -> e));
         }
+        // Title only: the message can mention people, and phones show notifications on the lock screen.
+        push.notify(Topic.NOTICES, null, title, "New club notice. Tap to read it.", "/notices/" + id);
         if (request.emailMembers()) {
             String author = actor.displayName();
             background.execute(() -> emailMembers(clubId, id, title, body, author));
