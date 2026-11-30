@@ -116,6 +116,7 @@ export type NotificationSettings = {
   devices: number;
   topics: { topic: 'notices' | 'team' | 'fixture_changes'; label: string; enabled: boolean }[];
 };
+export type CalendarFeed = { active: boolean; url: string | null };
 
 export type TwoFactorStatus = { enabled: boolean; required: boolean; adminLocked: boolean; recoveryCodesLeft: number };
 export type Invitation = { email: string; displayName: string; clubName: string };
@@ -195,6 +196,16 @@ export type FinanceOverview = {
   unusedCents: number;
   collectedCents: number;
   members: MemberBalance[];
+};
+
+export type FeedbackItem = {
+  id: string;
+  category: 'app' | 'club' | 'other';
+  body: string;
+  status: 'new' | 'read' | 'done';
+  /** Null when sent anonymously. */
+  from: string | null;
+  createdAt: string;
 };
 
 // ---- Stats admin (backend stats module) ----
@@ -395,6 +406,9 @@ export const api = {
   notificationSettings: () => get<NotificationSettings>('/api/me/notifications'),
   updateNotificationSettings: (changes: Record<string, boolean>) =>
     request<NotificationSettings>('PUT', '/api/me/notifications', changes),
+  calendar: () => get<CalendarFeed>('/api/me/calendar'),
+  createCalendar: () => request<CalendarFeed>('POST', '/api/me/calendar'),
+  turnOffCalendar: () => request<void>('DELETE', '/api/me/calendar'),
   twoFactor: () => get<TwoFactorStatus>('/api/me/two-factor'),
   setUpTwoFactor: () => request<{ secret: string; uri: string }>('POST', '/api/me/two-factor/setup'),
   enableTwoFactor: (code: string) => request<{ codes: string[] }>('POST', '/api/me/two-factor/enable', { code }),
@@ -456,6 +470,11 @@ export const api = {
   selectTeam: (id: string, players: { memberId: string; role: SelectionRole }[], publish: boolean) =>
     request<FixtureDetail>('PUT', `/api/admin/fixtures/${enc(id)}/selection`, { players, publish }),
 
+  sendFeedback: (f: { category: 'app' | 'club' | 'other'; body: string; anonymous: boolean }) =>
+    request<void>('POST', '/api/feedback', f),
+  feedback: (status?: 'new' | 'read' | 'done') => get<FeedbackItem[]>(`/api/admin/feedback${status ? `?status=${status}` : ''}`),
+  setFeedbackStatus: (id: string, status: 'new' | 'read' | 'done') =>
+    request<void>('PUT', `/api/admin/feedback/${enc(id)}/status`, { status }),
   createCompetition: (c: { source: SourceCode; name: string; season?: string }) =>
     request<{ id: string }>('POST', '/api/admin/stats/competitions', c),
   previewImport: (competitionId: string, kind: StatsKind, content: string) =>

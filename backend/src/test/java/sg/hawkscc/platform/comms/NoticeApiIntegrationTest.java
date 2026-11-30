@@ -237,4 +237,38 @@ class NoticeApiIntegrationTest {
         assertThat(((Number) email.get("sent")).intValue()).isGreaterThanOrEqualTo(2);
         assertThat(byId(notices(p[1]), (String) first.get("id")).get("email")).isNull();
     }
+
+    @Test
+    void membersSendFeedbackOptionallyAnonymouslyAndAdminsWorkThroughIt() {
+        String[] p = player("Feedback Giver");
+        String signed = "Signed idea " + UUID.randomUUID();
+        String secret = "Anonymous idea " + UUID.randomUUID();
+        assertThat(call(HttpMethod.POST, "/api/feedback", p[1], Map.of("category", "club", "body", signed)).status()).isEqualTo(201);
+        assertThat(call(HttpMethod.POST, "/api/feedback", p[1],
+                Map.of("category", "app", "body", secret, "anonymous", true)).status()).isEqualTo(201);
+        assertThat(call(HttpMethod.POST, "/api/feedback", p[1], Map.of("category", "gossip", "body", "x")).status()).isEqualTo(400);
+        assertThat(call(HttpMethod.GET, "/api/admin/feedback", p[1], null).status()).isEqualTo(403);
+
+        List<Map<String, Object>> inbox = http.get().uri("/api/admin/feedback?status=new").headers(h -> h.setBearerAuth(admin))
+                .retrieve().body(new ParameterizedTypeReference<>() {
+                });
+        Map<String, Object> named = inbox.stream().filter(f -> signed.equals(f.get("body"))).findFirst().orElseThrow();
+        Map<String, Object> anon = inbox.stream().filter(f -> secret.equals(f.get("body"))).findFirst().orElseThrow();
+        assertThat(named.get("from")).isEqualTo("Feedback Giver");
+        assertThat(anon.get("from")).isNull();
+
+        assertThat(call(HttpMethod.PUT, "/api/admin/feedback/" + named.get("id") + "/status", admin, Map.of("status", "done")).status())
+                .isEqualTo(204);
+        List<Map<String, Object>> done = http.get().uri("/api/admin/feedback?status=done").headers(h -> h.setBearerAuth(admin))
+                .retrieve().body(new ParameterizedTypeReference<>() {
+                });
+        assertThat(done).extracting(f -> f.get("body")).contains(signed);
+
+        // Five an hour each, then a polite refusal.
+        for (int i = 0; i < 3; i++) {
+            call(HttpMethod.POST, "/api/feedback", p[1], Map.of("category", "other", "body", "More " + i));
+        }
+        assertThat(call(HttpMethod.POST, "/api/feedback", p[1], Map.of("category", "other", "body", "Too many")).status())
+                .isEqualTo(429);
+    }
 }

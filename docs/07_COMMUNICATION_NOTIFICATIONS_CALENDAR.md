@@ -31,7 +31,7 @@ The `comms` module (`V6__announcements.sql`, `/api/notices/*`, `/api/admin/notic
 - Members answer Available / Maybe / Unavailable with a note until the match starts. Notes are seen by admins and the member only.
 - The team is picked by admins (captain, wicketkeeper, players, 12th) and saved as a draft or announced. Members see it once announced.
 - Fixtures are entered by hand for now. The table keeps a `source` and `external_id` so they can be imported from SCA or CricHeroes later (Q4).
-- **Not built yet:** reminders to reply, notifications when the team is announced, teams/squads (all members are one squad), calendar feed.
+- **Not built yet:** reminders to reply, notifications when the team is announced, teams/squads (all members are one squad).
 - The captain sees a grid of availability by player with filters (role: batter, bowler, keeper).
 - **Selection:** the captain picks the XI, plus 12th player and scorer. Publishing notifies the selected players and the squad.
 
@@ -57,7 +57,7 @@ The `comms` module (`V6__announcements.sql`, `/api/notices/*`, `/api/admin/notic
 - **Quiet hours** are 22:00–07:00 SGT for non-urgent categories.
 
 ## Calendar
-- Each member gets a **personal ICS feed**: `https://…/ics/<random-token>.ics`. Only the token hash is stored, and the member can revoke and regenerate it.
+- Each member gets a **personal ICS feed**: `https://…/api/calendar/<random-token>.ics` (More → Match calendar). Only the token hash is stored, so the link is shown once; making a new one revokes the old one, and the member can turn it off. **Built:** fixtures from the last 60 days onwards, venue and notes, the member's own availability and selection, cancelled fixtures marked CANCELLED, times in UTC from Singapore time, 4-hour events. `GET /api/me/calendar`, `POST` (new link), `DELETE` (turn off); the `.ics` URL needs no sign-in (calendar apps can't sign in) and returns 404 once revoked.
 - It contains their team's fixtures (with venue address and map link), training sessions and finance due dates (optional).
 - "Add to calendar" also works per fixture: a native calendar intent on mobile, a `.ics` download on web.
 - **Travel planning:** each venue has a map link, parking and transport notes, and meeting time ("report 45 min before start").
@@ -65,6 +65,7 @@ The `comms` module (`V6__announcements.sql`, `/api/notices/*`, `/api/admin/notic
 ## Feedback
 - A simple form with category (app bug, club suggestion, other) and optional anonymity. It goes to the committee inbox in the admin console.
 - Anonymous feedback stores no member id. Rate limiting uses a short-lived hashed token.
+- **Built (2026-11-30):** More → Feedback (club, app or other; optionally anonymous) and More → Feedback inbox for admins (new, read, done; status changes are audited). Each member can send 5 an hour.
 
 ## WhatsApp coexistence
 The app does not replace casual chat. Recommended rule: **"If it matters, it's in the app."** That covers fees, selections, fixture changes and official notices. WhatsApp stays for banter.

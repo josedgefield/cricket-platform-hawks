@@ -39,6 +39,8 @@ class SecurityConfig {
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.GET, "/api/stats/**").permitAll()
+                        // Calendar apps can't sign in: the secret token in the link is the key.
+                        .requestMatchers(HttpMethod.GET, "/api/calendar/*").permitAll()
                         .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
                         // Spring Boot's error page: a 403 is rendered there in a second dispatch
                         // that carries no token, so it must be reachable or every 403 turns into 401.
