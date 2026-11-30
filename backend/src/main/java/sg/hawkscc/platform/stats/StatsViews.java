@@ -45,6 +45,13 @@ public final class StatsViews {
     public record Competition(UUID id, String source, String name, String season, String externalId) {
     }
 
+    /** One player's career with the club: everything added up, then each competition on its own. */
+    public record PlayerProfile(UUID playerId, String name, PlayerStats overall, List<CompetitionStats> competitions) {
+    }
+
+    public record CompetitionStats(Competition competition, PlayerStats stats) {
+    }
+
     public record Standing(String group, int position, String team, boolean clubTeam, Integer matches, Integer won,
                            Integer lost, Integer drawn, Integer tied, Integer noResult, Integer points,
                            String netRunRate, String runsFor, String runsAgainst, String lastFive) {

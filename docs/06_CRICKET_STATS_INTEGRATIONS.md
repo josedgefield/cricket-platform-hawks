@@ -105,6 +105,7 @@ The "All sources" view adds up each player's **counts** across competitions and 
 - **Per category.** A source that doesn't list a player in a category (e.g. a BPL top-10 batting list without him) is left out of that category's total. It doesn't make it unknown. The API's `coverage` says which sources each category total includes, and the app shows "SCA only" when a total covers fewer sources than the player has.
 - Within a category, if a contributing source lacks a count, the total is `NULL`. A partial sum would look complete.
 - Highest score is the maximum. A published rate is kept (†) only when one source alone makes up the category.
+- **Player profiles:** `GET /api/stats/players/{playerId}` returns the all-sources total and one line per competition, each calculated the same way as the lists. The app opens it when a player is tapped on Stats, with simple runs/wickets bars per competition. Match-by-match scorecards need per-match data the sources don't give us yet.
 - **Player identity across sources:** `seed/player-links.csv` (columns `Player, Source, Source name`) says which SCA and CricHeroes names are the same person, e.g. CricHeroes "Puttur Shreyas" = "Shreyas Puttur". A stats admin can add links with `POST /api/admin/stats/player-links` (JSON or that CSV). Linking moves the name's figures onto the player. It returns **409** if both already have figures for the same competition, because that would double count. Unlinked names appear as separate players, and are never merged by guessing.
 
 ## Design: adapter per source

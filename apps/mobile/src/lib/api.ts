@@ -67,6 +67,13 @@ export type SourceStatus = {
 
 export type Competition = { id: string; source: SourceCode; name: string; season: string | null };
 
+export type PlayerProfile = {
+  playerId: string;
+  name: string;
+  overall: PlayerStats;
+  competitions: { competition: Competition; stats: PlayerStats }[];
+};
+
 export type Standing = {
   group: string;
   position: number;
@@ -387,6 +394,7 @@ const enc = encodeURIComponent;
 
 export const api = {
   players: (source: SourceCode | 'all') => get<PlayerStats[]>(`/api/stats/players?source=${source}`),
+  player: (id: string) => get<PlayerProfile>(`/api/stats/players/${enc(id)}`),
   sources: () => get<SourceStatus[]>('/api/stats/sources'),
   competitions: () => get<Competition[]>('/api/stats/competitions'),
   standings: (competitionId: string) => get<Standing[]>(`/api/stats/competitions/${competitionId}/standings`),

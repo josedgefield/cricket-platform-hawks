@@ -199,6 +199,22 @@ class StatsApiIntegrationTest {
     }
 
     @Test
+    void aPlayerProfileAddsUpAndSplitsByCompetition() {
+        var shashank = named(players("all", null), "Shashank Patwal");
+        StatsViews.PlayerProfile profile = http.get().uri("/api/stats/players/" + shashank.playerId()).retrieve()
+                .body(StatsViews.PlayerProfile.class);
+        assertThat(profile.name()).isEqualTo("Shashank Patwal");
+        assertThat(profile.overall().batting().runs()).isEqualTo(306);
+        assertThat(profile.competitions()).hasSize(2);
+        assertThat(profile.competitions()).extracting(c -> c.stats().batting().runs()).containsExactlyInAnyOrder(225, 81);
+        assertThat(profile.competitions()).extracting(c -> c.competition().source()).containsExactlyInAnyOrder("sca", "cricheroes");
+
+        int missing = http.get().uri("/api/stats/players/" + UUID.randomUUID())
+                .exchange((req, res) -> res.getStatusCode().value());
+        assertThat(missing).isEqualTo(404);
+    }
+
+    @Test
     void standingsKeepSourceOrderAndMarkTheClub() {
         List<StatsViews.Standing> table = http.get()
                 .uri("/api/stats/competitions/" + competition("BPL 2025") + "/standings")

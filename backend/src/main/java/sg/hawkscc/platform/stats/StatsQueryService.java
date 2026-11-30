@@ -41,6 +41,27 @@ public class StatsQueryService {
         return byPlayer.values().stream().map(StatsQueryService::toView).toList();
     }
 
+    /** Throws NotFoundException when the club has no stats for this player. */
+    public StatsViews.PlayerProfile profile(UUID playerId) {
+        List<PlayerStatsRow> rows = repo.playerStats(club.clubId(), null, null).stream()
+                .filter(r -> r.playerId().equals(playerId)).toList();
+        if (rows.isEmpty()) {
+            throw new NotFoundException("Player " + playerId + " not found");
+        }
+        Map<UUID, List<PlayerStatsRow>> byCompetition = new LinkedHashMap<>();
+        for (PlayerStatsRow row : rows) {
+            byCompetition.computeIfAbsent(row.competitionId(), id -> new ArrayList<>()).add(row);
+        }
+        List<StatsViews.CompetitionStats> lines = new ArrayList<>();
+        for (StatsViews.Competition c : competitions()) {
+            List<PlayerStatsRow> inIt = byCompetition.get(c.id());
+            if (inIt != null) {
+                lines.add(new StatsViews.CompetitionStats(c, toView(inIt)));
+            }
+        }
+        return new StatsViews.PlayerProfile(playerId, rows.getFirst().displayName(), toView(rows), lines);
+    }
+
     public List<StatsViews.Competition> competitions() {
         return repo.competitions(club.clubId()).stream()
                 .map(c -> new StatsViews.Competition(c.id(), c.source().code(), c.name(), c.season(), c.externalId()))

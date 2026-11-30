@@ -43,6 +43,7 @@ Then open:
 |---|---|
 | API explorer (Swagger UI) | http://localhost:8080/swagger-ui.html |
 | Player stats (JSON) | http://localhost:8080/api/stats/players |
+| One player's profile (totals and each competition) | http://localhost:8080/api/stats/players/{playerId} |
 | BPL 2025 competitions | http://localhost:8080/api/stats/competitions |
 | Data source status | http://localhost:8080/api/stats/sources |
 | Health | http://localhost:8080/actuator/health |
