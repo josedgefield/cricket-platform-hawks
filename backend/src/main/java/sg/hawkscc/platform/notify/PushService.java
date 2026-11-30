@@ -11,10 +11,12 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 import sg.hawkscc.platform.club.ClubContext;
 import sg.hawkscc.platform.identity.CurrentMember;
+import sg.hawkscc.platform.identity.MemberErased;
 
 /**
  * Push notifications to members' phones (docs/07). Members register each phone and can turn
@@ -91,6 +93,11 @@ public class PushService {
             repo.saveSetting(me.memberId(), topic.code(), enabled);
         });
         return settings(me);
+    }
+
+    @EventListener
+    void on(MemberErased erased) {
+        repo.forget(erased.memberId());
     }
 
     // ---------- sending ----------

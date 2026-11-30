@@ -16,12 +16,14 @@ import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import sg.hawkscc.platform.audit.AuditLog;
 import sg.hawkscc.platform.club.ClubContext;
 import sg.hawkscc.platform.identity.CurrentMember;
+import sg.hawkscc.platform.identity.MemberErased;
 
 /**
  * A personal calendar feed (iCalendar) of the club's fixtures, for Google Calendar, Apple
@@ -76,6 +78,12 @@ public class CalendarService {
 
     public void turnOff(CurrentMember me) {
         revoke(me.memberId());
+    }
+
+    /** Their calendar link stops working when their personal data is erased. */
+    @EventListener
+    void on(MemberErased erased) {
+        revoke(erased.memberId());
     }
 
     private void revoke(UUID memberId) {

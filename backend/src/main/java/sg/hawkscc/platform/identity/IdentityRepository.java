@@ -89,6 +89,16 @@ class IdentityRepository {
                 .param("id", id).param("status", status.code()).update();
     }
 
+    /** Replaces personal details with placeholders; the row stays for finance and stats history. */
+    void erase(UUID id) {
+        jdbc.sql("""
+                        update members set email = 'erased-' || id || '@erased.invalid', display_name = 'Former member',
+                               phone = null, player_id = null, password_hash = null, status = 'deactivated',
+                               role = 'player', last_email_error = null, updated_at = now()
+                        where id = :id""")
+                .param("id", id).update();
+    }
+
     void setRole(UUID id, Role role) {
         jdbc.sql("update members set role = :role, updated_at = now() where id = :id")
                 .param("id", id).param("role", role.code()).update();

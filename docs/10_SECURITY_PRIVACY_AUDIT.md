@@ -64,6 +64,12 @@
 | Data breach notification | Breach runbook: assess within 30 days; if notifiable, **notify PDPC within 3 calendar days** and affected individuals where required |
 | Minors | If under-18s are members: parental/guardian consent and restricted public exposure |
 
+### What's built (privacy)
+- **Privacy notice** (app → More → Privacy): a draft for the committee to approve, marked as a draft in the app.
+- **Download my data:** `GET /api/me/data` returns one JSON document (profile, finance statement, availability, published team selections, notice replies and reactions, named feedback, privacy requests). Anonymous feedback isn't linked to anyone, so it can't be included. Each export is audited.
+- **Delete my account:** `POST /api/me/privacy-requests` opens a request (one open at a time). Support (superusers only) completes or declines it (`/api/admin/privacy-requests`, a reason is required to decline). Completing it calls `MemberService.erase`: name → "Former member", email → `erased-<id>@erased.invalid`, phone, password, two-step secrets and the stats link removed, sessions and links revoked, status deactivated. Finance and stats rows stay, pointing at the anonymised member. A `MemberErased` event lets other modules delete their own personal data.
+- **Known gaps:** audit log entries written before erasure keep what they recorded (e.g. an invite's email address); consents (`consents` table) and the two-year retention job aren't built.
+
 > ASSUMPTION: The club will appoint a DPO and approve the privacy notice before launch. This is legal guidance in summary only; the committee should seek proper advice if unsure.
 
 ## App store privacy
