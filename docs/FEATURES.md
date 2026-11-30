@@ -51,7 +51,7 @@ progress reports themselves live in the Obsidian vault, not in this repo.
 | 21 | Scheduled sync from export links | 3 | CR-5 | Blocked | SCA permission (Q19) |
 | 22 | Match scorecards, player profiles, charts | 3 | CR-4, CR-8 | Not started | Scorecards from SCA and CricHeroes |
 | 23 | Calendar feed and venue info | 4 | CO-4, CO-5 | Not started | — |
-| 24 | Feedback form | 4 | CO-6 | Not started | — |
+| 24 | Feedback form | 4 | CO-6 | Done | More → Feedback, optionally anonymous; admins work through it in More → Feedback inbox |
 | 25 | Privacy notice, consents, account deletion | 4 | ID-5, WEB-2 | Not started | DPO named (Q13), consent for public names (Q22) |
 | 26 | Public club website | 4 | WEB-1 | Not started | Domain (Q15) |
 | 27 | App Store and Play Store release | 4 | NF-9 | Not started | Developer accounts (Q16) |

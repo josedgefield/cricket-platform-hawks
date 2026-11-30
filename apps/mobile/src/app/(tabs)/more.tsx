@@ -2,6 +2,7 @@ import { Link } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { FeedbackForm } from '@/components/feedback';
 import { Body, Button, Card, Chip, Field, Notice, Screen, SectionTitle, useTheme } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { api } from '@/lib/api';
@@ -32,10 +33,17 @@ export default function MoreScreen() {
             <Text>Club finances →</Text>
           </Link>
         ) : null}
+        {canManageMembers(me.role) ? (
+          <Link href="/admin/feedback" style={[styles.link, { color: t.link }]}>
+            <Text>Feedback inbox →</Text>
+          </Link>
+        ) : null}
       </Card>
 
       <ProfileForm />
       <PasswordForm />
+
+      <FeedbackForm />
 
       <Card style={styles.card}>
         <SectionTitle>Coming later</SectionTitle>

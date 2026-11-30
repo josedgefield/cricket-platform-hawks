@@ -184,6 +184,16 @@ export type FinanceOverview = {
   members: MemberBalance[];
 };
 
+export type FeedbackItem = {
+  id: string;
+  category: 'app' | 'club' | 'other';
+  body: string;
+  status: 'new' | 'read' | 'done';
+  /** Null when sent anonymously. */
+  from: string | null;
+  createdAt: string;
+};
+
 // ---- Notices (backend comms module) ----
 
 export type ReactionKey = 'like' | 'done' | 'cricket' | 'clap' | 'question';
@@ -406,6 +416,12 @@ export const api = {
     request<FixtureDetail>('POST', `/api/admin/fixtures/${enc(id)}/cancel`, { reason }),
   selectTeam: (id: string, players: { memberId: string; role: SelectionRole }[], publish: boolean) =>
     request<FixtureDetail>('PUT', `/api/admin/fixtures/${enc(id)}/selection`, { players, publish }),
+
+  sendFeedback: (f: { category: 'app' | 'club' | 'other'; body: string; anonymous: boolean }) =>
+    request<void>('POST', '/api/feedback', f),
+  feedback: (status?: 'new' | 'read' | 'done') => get<FeedbackItem[]>(`/api/admin/feedback${status ? `?status=${status}` : ''}`),
+  setFeedbackStatus: (id: string, status: 'new' | 'read' | 'done') =>
+    request<void>('PUT', `/api/admin/feedback/${enc(id)}/status`, { status }),
 
   myStatement: () => get<Statement>('/api/me/statement'),
   financeOverview: () => get<FinanceOverview>('/api/admin/finance/overview'),
