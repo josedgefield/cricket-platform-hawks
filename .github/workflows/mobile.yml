@@ -50,12 +50,17 @@ jobs:
         run: npm run build:web
 
       - name: Smoke test the web build in a browser
+        # The browser tools live in their own folder, so installing them never re-resolves
+        # (or conflicts with) the app's own dependencies.
         run: |
-          npm install --no-save --no-audit --no-fund playwright@1 serve@14
-          npx playwright install --with-deps chromium
-          npx serve -s dist -l 4173 &
+          tools="$RUNNER_TEMP/smoke-tools"
+          mkdir -p "$tools"
+          npm install --prefix "$tools" --no-audit --no-fund playwright@1 serve@14
+          "$tools/node_modules/.bin/playwright" install --with-deps chromium
+          cp scripts/smoke-web.mjs "$tools/"
+          "$tools/node_modules/.bin/serve" -s dist -l 4173 &
           for i in $(seq 1 30); do curl -sf http://localhost:4173 > /dev/null && break; sleep 1; done
-          node scripts/smoke-web.mjs http://localhost:4173
+          node "$tools/smoke-web.mjs" http://localhost:4173
 
       - name: Upload screenshot and web build
         if: always()
