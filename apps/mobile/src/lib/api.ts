@@ -122,6 +122,7 @@ export type PrivacyRequest = {
   createdAt: string;
   handledAt: string | null;
 };
+export type CalendarFeed = { active: boolean; url: string | null };
 
 export type TwoFactorStatus = { enabled: boolean; required: boolean; adminLocked: boolean; recoveryCodesLeft: number };
 export type Invitation = { email: string; displayName: string; clubName: string };
@@ -414,6 +415,9 @@ export const api = {
     request<PrivacyRequest>('POST', `/api/admin/privacy-requests/${enc(id)}/complete`, { note }),
   declinePrivacyRequest: (id: string, note: string) =>
     request<PrivacyRequest>('POST', `/api/admin/privacy-requests/${enc(id)}/decline`, { note }),
+  calendar: () => get<CalendarFeed>('/api/me/calendar'),
+  createCalendar: () => request<CalendarFeed>('POST', '/api/me/calendar'),
+  turnOffCalendar: () => request<void>('DELETE', '/api/me/calendar'),
   twoFactor: () => get<TwoFactorStatus>('/api/me/two-factor'),
   setUpTwoFactor: () => request<{ secret: string; uri: string }>('POST', '/api/me/two-factor/setup'),
   enableTwoFactor: (code: string) => request<{ codes: string[] }>('POST', '/api/me/two-factor/enable', { code }),

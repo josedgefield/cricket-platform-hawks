@@ -122,6 +122,9 @@ class PrivacyApiIntegrationTest {
     @Test
     void anErasureRequestIsHandledBySupportAndErasesPersonalDetails() {
         String[] p = player("Leaving Member");
+        String feed = ((String) call(HttpMethod.POST, "/api/me/calendar", p[1], null).get("url"))
+                .substring("http://localhost:8081".length());
+        assertThat(call(HttpMethod.GET, feed, null, null).status()).isEqualTo(200);
         Result asked = call(HttpMethod.POST, "/api/me/privacy-requests", p[1], Map.of("reason", "Moving overseas"));
         assertThat(asked.status()).isEqualTo(201);
         String id = (String) asked.get("id");
@@ -148,6 +151,7 @@ class PrivacyApiIntegrationTest {
         assertThat(member.get("status")).isEqualTo("deactivated");
         assertThat((String) member.get("email")).endsWith("@erased.invalid");
         assertThat(member.get("phone")).isNull();
+        assertThat(call(HttpMethod.GET, feed, null, null).status()).isEqualTo(404);
     }
 
     @Test
