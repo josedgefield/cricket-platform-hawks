@@ -186,7 +186,7 @@ check(await visible('Cancel charge'), 'a member\'s ledger offers corrections');
 // ---------- admin ----------
 await page.goto(base, { waitUntil: 'networkidle' });
 await page.getByRole('tab', { name: 'More' }).click();
-check(await visible('Casey Captain'), 'more shows the signed-in member');
+check(await visible('captain@example.org'), 'more shows the signed-in member');
 await page.getByText('Manage users').first().click();
 check(await visible('Nina Newplayer'), 'users lists members');
 check(await visible('Invite email failed'), 'users flags a failed invite email');
