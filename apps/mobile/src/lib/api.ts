@@ -217,6 +217,53 @@ export type NoticeReply = {
 
 export type NoticeWithReplies = { notice: Notice; replies: NoticeReply[] };
 
+// ---- Fixtures (backend matches module) ----
+
+export type AvailabilityStatus = 'yes' | 'maybe' | 'no';
+export type SelectionRole = 'player' | 'captain' | 'wicketkeeper' | 'twelfth';
+export type Outcome = 'won' | 'lost' | 'tied' | 'no_result';
+
+export type Fixture = {
+  id: string;
+  competition: string;
+  opponent: string;
+  venue: string | null;
+  venueNotes: string | null;
+  mapUrl: string | null;
+  startsAt: string;
+  /** YYYY-MM-DD and HH:mm in the club's time zone. */
+  date: string;
+  time: string;
+  homeAway: 'home' | 'away' | 'neutral' | null;
+  status: 'scheduled' | 'completed' | 'cancelled';
+  /** Still takes availability answers. */
+  open: boolean;
+  outcome: Outcome | null;
+  hawksScore: string | null;
+  opponentScore: string | null;
+  resultNote: string | null;
+  cancelReason: string | null;
+  myAvailability: { status: AvailabilityStatus; note: string | null } | null;
+  counts: { yes: number; maybe: number; no: number; noAnswer: number };
+  selectionPublished: boolean;
+  mySelection: SelectionRole | null;
+};
+
+export type SquadMember = { memberId: string; name: string; status: AvailabilityStatus | null; note: string | null };
+export type SelectedPlayer = { memberId: string; name: string; role: SelectionRole };
+export type FixtureDetail = { fixture: Fixture; squad: SquadMember[]; selection: SelectedPlayer[] };
+
+export type FixtureInput = {
+  competition: string;
+  opponent: string;
+  venue?: string;
+  venueNotes?: string;
+  mapUrl?: string;
+  date: string;
+  time: string;
+  homeAway?: 'home' | 'away' | 'neutral';
+};
+
 /**
  * A new random key for one submitted form. Sending the same key again (double tap, retry
  * after a timeout) makes the server return the first result instead of doing it twice.
@@ -343,6 +390,20 @@ export const api = {
   editNotice: (id: string, changes: { title?: string; body?: string; pinned?: boolean }) =>
     request<Notice>('PATCH', `/api/admin/notices/${enc(id)}`, changes),
   withdrawNotice: (id: string) => request<void>('POST', `/api/admin/notices/${enc(id)}/withdraw`),
+
+  fixtures: () => get<Fixture[]>('/api/fixtures'),
+  pastFixtures: () => get<Fixture[]>('/api/fixtures/past'),
+  fixture: (id: string) => get<FixtureDetail>(`/api/fixtures/${enc(id)}`),
+  answer: (id: string, status: AvailabilityStatus, note?: string) =>
+    request<FixtureDetail>('PUT', `/api/fixtures/${enc(id)}/availability`, { status, note }),
+  createFixture: (input: FixtureInput) => request<FixtureDetail>('POST', '/api/admin/fixtures', input),
+  editFixture: (id: string, input: FixtureInput) => request<FixtureDetail>('PUT', `/api/admin/fixtures/${enc(id)}`, input),
+  recordResult: (id: string, result: { outcome: Outcome; hawksScore?: string; opponentScore?: string; note?: string }) =>
+    request<FixtureDetail>('PUT', `/api/admin/fixtures/${enc(id)}/result`, result),
+  cancelFixture: (id: string, reason: string) =>
+    request<FixtureDetail>('POST', `/api/admin/fixtures/${enc(id)}/cancel`, { reason }),
+  selectTeam: (id: string, players: { memberId: string; role: SelectionRole }[], publish: boolean) =>
+    request<FixtureDetail>('PUT', `/api/admin/fixtures/${enc(id)}/selection`, { players, publish }),
 
   myStatement: () => get<Statement>('/api/me/statement'),
   financeOverview: () => get<FinanceOverview>('/api/admin/finance/overview'),

@@ -24,6 +24,14 @@ The `comms` module (`V6__announcements.sql`, `/api/notices/*`, `/api/admin/notic
 ## Availability & selection
 - Each fixture has availability options **Available / Maybe / Unavailable**, plus a note (e.g. "can only bat").
 - Members are reminded at T-5 days and T-48h if they haven't responded.
+
+**What is built (2026-11-30):** the `matches` module (`V7__fixtures.sql`, `/api/fixtures/*`, `/api/admin/fixtures/*`) and the app's **Matches** tab.
+- Admins add and edit fixtures: competition, opponent, date and time in Singapore time, home or away, venue, travel notes and a map link.
+- Admins record or correct results (won, lost, tied, no result, with both scores and a note) and cancel with a reason.
+- Members answer Available / Maybe / Unavailable with a note until the match starts. Notes are seen by admins and the member only.
+- The team is picked by admins (captain, wicketkeeper, players, 12th) and saved as a draft or announced. Members see it once announced.
+- Fixtures are entered by hand for now. The table keeps a `source` and `external_id` so they can be imported from SCA or CricHeroes later (Q4).
+- **Not built yet:** reminders to reply, notifications when the team is announced, teams/squads (all members are one squad), calendar feed.
 - The captain sees a grid of availability by player with filters (role: batter, bowler, keeper).
 - **Selection:** the captain picks the XI, plus 12th player and scorer. Publishing notifies the selected players and the squad.
 

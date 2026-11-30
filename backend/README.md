@@ -12,6 +12,7 @@ and on the server: a container plus Postgres.
 | security | `sg.hawkscc.platform.security` | Who can call what (default deny, bearer session tokens) |
 | finance | `sg.hawkscc.platform.finance` | Append-only ledger: charges, payments, allocations, adjustments; balances are calculated |
 | comms | `sg.hawkscc.platform.comms` | Club notices with reactions, replies and an optional email copy |
+| matches | `sg.hawkscc.platform.matches` | Fixtures, results, availability and team selection |
 
 Each module only uses other modules' top-level (public) classes. `ModularityTests`
 fails the build if a module reaches into another's internals.
