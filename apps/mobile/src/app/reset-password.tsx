@@ -2,6 +2,7 @@ import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
+import { CodeStep } from '@/components/code-step';
 import { Button, Card, Field, Notice, Screen, useTheme } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { api } from '@/lib/api';
@@ -17,6 +18,7 @@ export default function ResetPasswordScreen() {
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [ticket, setTicket] = useState<string | null>(null);
 
   const submit = async () => {
     if (!token) {
@@ -32,8 +34,13 @@ export default function ResetPasswordScreen() {
     setError(null);
     try {
       const result = await api.resetPassword(token, password);
-      await auth.completeSignIn(result);
-      router.replace('/');
+      if (result.token) {
+        await auth.completeSignIn(result);
+        router.replace('/');
+      } else {
+        // Two-step sign-in is on: the new password is saved; finish with the code.
+        setTicket(result.twoFactorTicket);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -43,6 +50,12 @@ export default function ResetPasswordScreen() {
 
   return (
     <Screen title="Choose a new password" subtitle="You'll be signed out on your other devices.">
+      {ticket ? (
+        <>
+          <Notice tone="success">Your new password is saved.</Notice>
+          <CodeStep ticket={ticket} onDone={() => router.replace('/')} onRestart={() => router.replace('/sign-in')} />
+        </>
+      ) : (
       <Card style={styles.card}>
         <Field
           label="New password"
@@ -65,6 +78,7 @@ export default function ResetPasswordScreen() {
         {error ? <Notice tone="error">{error}</Notice> : null}
         <Button label="Save password" onPress={submit} busy={busy} style={styles.wide} />
       </Card>
+      )}
       <Link href="/forgot-password" style={[styles.link, { color: t.link }]}>
         <Text>Link expired? Send a new one</Text>
       </Link>

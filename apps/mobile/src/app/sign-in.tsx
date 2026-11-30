@@ -2,6 +2,7 @@ import { Link, Redirect } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
+import { CodeStep } from '@/components/code-step';
 import { Body, Button, Card, Field, Notice, Screen, useTheme } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
@@ -14,6 +15,7 @@ export default function SignInScreen() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [ticket, setTicket] = useState<string | null>(null);
 
   if (auth.status === 'signedIn') {
     return <Redirect href="/" />;
@@ -27,7 +29,11 @@ export default function SignInScreen() {
     setBusy(true);
     setError(null);
     try {
-      await auth.signIn(email, password);
+      const next = await auth.signIn(email, password);
+      if (next) {
+        setTicket(next.twoFactorTicket);
+        setPassword('');
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -37,6 +43,9 @@ export default function SignInScreen() {
 
   return (
     <Screen title="Sign in" subtitle="Hawks CC members">
+      {ticket ? (
+        <CodeStep ticket={ticket} onDone={() => setTicket(null)} onRestart={() => setTicket(null)} />
+      ) : (
       <Card style={styles.card}>
         <Field
           label="Email"
@@ -63,6 +72,7 @@ export default function SignInScreen() {
           <Text>Forgot your password?</Text>
         </Link>
       </Card>
+      )}
       <Body muted>
         New to the club app? There's no sign-up: a club admin sends you an email invite. Open the link in it to
         choose your password.

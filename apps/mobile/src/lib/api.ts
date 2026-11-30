@@ -104,7 +104,15 @@ export type Member = {
   inviteLink?: string | null;
 };
 
-export type SignedIn = { token: string; member: Member };
+/**
+ * Either a session (token and member), or, for a member with two-step sign-in on, a short-lived
+ * ticket to send back with the code from their authenticator app.
+ */
+export type SignedIn =
+  | { token: string; member: Member; twoFactorTicket: null }
+  | { token: null; member: null; twoFactorTicket: string };
+
+export type TwoFactorStatus = { enabled: boolean; required: boolean; adminLocked: boolean; recoveryCodesLeft: number };
 export type Invitation = { email: string; displayName: string; clubName: string };
 
 // ---- Finance (backend finance module). Amounts are whole cents. ----
@@ -351,6 +359,12 @@ export const api = {
 
   signIn: (email: string, password: string) => request<SignedIn>('POST', '/api/auth/sign-in', { email, password }),
   signOut: () => request<void>('POST', '/api/auth/sign-out'),
+  completeSignIn: (ticket: string, code: string) => request<SignedIn>('POST', '/api/auth/sign-in/two-factor', { ticket, code }),
+  twoFactor: () => get<TwoFactorStatus>('/api/me/two-factor'),
+  setUpTwoFactor: () => request<{ secret: string; uri: string }>('POST', '/api/me/two-factor/setup'),
+  enableTwoFactor: (code: string) => request<{ codes: string[] }>('POST', '/api/me/two-factor/enable', { code }),
+  disableTwoFactor: (code: string) => request<void>('POST', '/api/me/two-factor/disable', { code }),
+  resetTwoFactor: (id: string) => request<Member>('POST', `/api/admin/members/${enc(id)}/reset-two-factor`),
   invitation: (token: string) => get<Invitation>(`/api/auth/invitations/${enc(token)}`),
   acceptInvite: (token: string, password: string) =>
     request<SignedIn>('POST', `/api/auth/invitations/${enc(token)}/accept`, { password }),
