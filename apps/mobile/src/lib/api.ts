@@ -119,6 +119,8 @@ export type SignedIn =
   | { token: string; member: Member; twoFactorTicket: null }
   | { token: null; member: null; twoFactorTicket: string };
 
+export type CalendarFeed = { active: boolean; url: string | null };
+
 export type TwoFactorStatus = { enabled: boolean; required: boolean; adminLocked: boolean; recoveryCodesLeft: number };
 export type Invitation = { email: string; displayName: string; clubName: string };
 
@@ -402,6 +404,9 @@ export const api = {
   signIn: (email: string, password: string) => request<SignedIn>('POST', '/api/auth/sign-in', { email, password }),
   signOut: () => request<void>('POST', '/api/auth/sign-out'),
   completeSignIn: (ticket: string, code: string) => request<SignedIn>('POST', '/api/auth/sign-in/two-factor', { ticket, code }),
+  calendar: () => get<CalendarFeed>('/api/me/calendar'),
+  createCalendar: () => request<CalendarFeed>('POST', '/api/me/calendar'),
+  turnOffCalendar: () => request<void>('DELETE', '/api/me/calendar'),
   twoFactor: () => get<TwoFactorStatus>('/api/me/two-factor'),
   setUpTwoFactor: () => request<{ secret: string; uri: string }>('POST', '/api/me/two-factor/setup'),
   enableTwoFactor: (code: string) => request<{ codes: string[] }>('POST', '/api/me/two-factor/enable', { code }),

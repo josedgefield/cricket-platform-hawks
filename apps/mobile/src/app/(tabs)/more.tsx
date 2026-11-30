@@ -2,6 +2,7 @@ import { Link } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { CalendarCard } from '@/components/calendar';
 import { FeedbackForm } from '@/components/feedback';
 import { TwoFactorCard } from '@/components/two-factor';
 import { Body, Button, Card, Chip, Field, Notice, Screen, SectionTitle, useTheme } from '@/components/ui';
@@ -44,6 +45,7 @@ export default function MoreScreen() {
       <ProfileForm />
       <PasswordForm />
       <TwoFactorCard />
+      <CalendarCard />
 
       <FeedbackForm />
 
