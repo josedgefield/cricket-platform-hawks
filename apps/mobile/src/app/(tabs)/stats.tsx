@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -152,10 +152,13 @@ function PlayerRow({ rank, player, category }: { rank: number; player: PlayerSta
             ['RO', num(player.fielding?.runOuts)],
           ];
   return (
-    <Card
-      accessible
+    <Pressable
+      accessibilityRole="link"
+      accessibilityHint="Opens the player's profile"
       accessibilityLabel={`${rank}. ${player.name}. ${cells.map(([k, v]) => `${k} ${v}`).join(', ')}${note ? `. ${note}` : ''}`}
-      style={styles.row}>
+      onPress={() => router.push(`/players/${player.playerId}`)}
+      style={({ pressed }) => pressed && { opacity: 0.7 }}>
+    <Card style={styles.row}>
       <View style={styles.rowHead}>
         <Text style={[styles.rank, { color: t.textSecondary }]}>{rank}</Text>
         <Text style={[styles.name, { color: t.text }]} numberOfLines={2}>
@@ -177,6 +180,7 @@ function PlayerRow({ rank, player, category }: { rank: number; player: PlayerSta
       </View>
       {note ? <Body muted style={[styles.small, styles.note]}>{note}</Body> : null}
     </Card>
+    </Pressable>
   );
 }
 

@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { useTheme } from '@/components/ui';
 import { AuthProvider } from '@/lib/auth';
+import { usePushTaps } from '@/lib/push';
 
 /**
  * Root: the session provider around every screen. The tabs live in (tabs) and need a
@@ -11,6 +12,7 @@ import { AuthProvider } from '@/lib/auth';
  */
 export default function RootLayout() {
   const t = useTheme();
+  usePushTaps();
   return (
     <AuthProvider>
       <View style={{ flex: 1, backgroundColor: t.background }}>

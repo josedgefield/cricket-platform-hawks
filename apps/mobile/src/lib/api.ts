@@ -67,6 +67,13 @@ export type SourceStatus = {
 
 export type Competition = { id: string; source: SourceCode; name: string; season: string | null };
 
+export type PlayerProfile = {
+  playerId: string;
+  name: string;
+  overall: PlayerStats;
+  competitions: { competition: Competition; stats: PlayerStats }[];
+};
+
 export type Standing = {
   group: string;
   position: number;
@@ -122,6 +129,12 @@ export type PrivacyRequest = {
   createdAt: string;
   handledAt: string | null;
 };
+
+export type NotificationSettings = {
+  devices: number;
+  topics: { topic: 'notices' | 'team' | 'fixture_changes'; label: string; enabled: boolean }[];
+};
+
 export type CalendarFeed = { active: boolean; url: string | null };
 
 export type TwoFactorStatus = { enabled: boolean; required: boolean; adminLocked: boolean; recoveryCodesLeft: number };
@@ -352,10 +365,16 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
   onUnauthorized = handler;
 }
 
-async function request<T>(method: string, path: string, body?: unknown, text?: boolean): Promise<T> {
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  text?: boolean,
+  accept = 'application/json',
+): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: accept };
   if (body !== undefined) headers['Content-Type'] = text ? 'text/csv; charset=utf-8' : 'application/json';
   if (authToken) headers.Authorization = `Bearer ${authToken}`;
   try {
@@ -382,7 +401,7 @@ async function request<T>(method: string, path: string, body?: unknown, text?: b
     if (res.status === 202 || res.status === 204) {
       return undefined as T;
     }
-    return (await res.json()) as T;
+    return (accept === 'application/json' ? await res.json() : await res.text()) as T;
   } catch (e) {
     if (e instanceof ApiError) throw e;
     if (e instanceof Error && e.name === 'AbortError') {
@@ -399,6 +418,7 @@ const enc = encodeURIComponent;
 
 export const api = {
   players: (source: SourceCode | 'all') => get<PlayerStats[]>(`/api/stats/players?source=${source}`),
+  player: (id: string) => get<PlayerProfile>(`/api/stats/players/${enc(id)}`),
   sources: () => get<SourceStatus[]>('/api/stats/sources'),
   competitions: () => get<Competition[]>('/api/stats/competitions'),
   standings: (competitionId: string) => get<Standing[]>(`/api/stats/competitions/${competitionId}/standings`),
@@ -415,6 +435,12 @@ export const api = {
     request<PrivacyRequest>('POST', `/api/admin/privacy-requests/${enc(id)}/complete`, { note }),
   declinePrivacyRequest: (id: string, note: string) =>
     request<PrivacyRequest>('POST', `/api/admin/privacy-requests/${enc(id)}/decline`, { note }),
+  registerDevice: (token: string, platform: 'ios' | 'android') =>
+    request<void>('POST', '/api/me/devices', { token, platform }),
+  unregisterDevice: (token: string) => request<void>('DELETE', '/api/me/devices', { token }),
+  notificationSettings: () => get<NotificationSettings>('/api/me/notifications'),
+  updateNotificationSettings: (changes: Record<string, boolean>) =>
+    request<NotificationSettings>('PUT', '/api/me/notifications', changes),
   calendar: () => get<CalendarFeed>('/api/me/calendar'),
   createCalendar: () => request<CalendarFeed>('POST', '/api/me/calendar'),
   turnOffCalendar: () => request<void>('DELETE', '/api/me/calendar'),
@@ -479,6 +505,9 @@ export const api = {
   selectTeam: (id: string, players: { memberId: string; role: SelectionRole }[], publish: boolean) =>
     request<FixtureDetail>('PUT', `/api/admin/fixtures/${enc(id)}/selection`, { players, publish }),
 
+  /** A finance report as CSV text: 'balances' or 'ledger'. */
+  financeReport: (report: 'balances' | 'ledger') =>
+    request<string>('GET', `/api/admin/finance/reports/${report}.csv`, undefined, false, 'text/csv'),
   sendFeedback: (f: { category: 'app' | 'club' | 'other'; body: string; anonymous: boolean }) =>
     request<void>('POST', '/api/feedback', f),
   feedback: (status?: 'new' | 'read' | 'done') => get<FeedbackItem[]>(`/api/admin/feedback${status ? `?status=${status}` : ''}`),

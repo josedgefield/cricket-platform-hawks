@@ -365,4 +365,26 @@ class FinanceApiIntegrationTest {
                 .param("m", p[0]).param("id", member).query(Long.class).single();
         assertThat(audited).isEqualTo(2);
     }
+
+    @Test
+    void adminsDownloadBalancesAndTheLedgerAsCsv() {
+        String[] p = player("Report Player");
+        charge(p[0], "Season fee", 12_000, LocalDate.now(ZoneId.of("Asia/Singapore")).minusDays(45));
+        pay(p[0], 2_000, key());
+
+        String balances = http.get().uri("/api/admin/finance/reports/balances.csv").headers(h -> h.setBearerAuth(admin))
+                .retrieve().body(String.class);
+        assertThat(balances).startsWith("Member,Status,Balance (S$)");
+        // 100.00 owed, all of it 31-60 days overdue.
+        assertThat(balances).contains("\"Report Player\",active,100.00,100.00,0.00,0.00,100.00,0.00,0.00,1");
+        assertThat(balances).contains("Total,");
+
+        String ledger = http.get().uri("/api/admin/finance/reports/ledger.csv").headers(h -> h.setBearerAuth(admin))
+                .retrieve().body(String.class);
+        assertThat(ledger).startsWith("Date,Member,Type,Reference,Description,Amount (S$),Member balance after (S$)");
+        assertThat(ledger).contains("\"Report Player\",charge,").contains(",120.00,120.00");
+        assertThat(ledger).contains("\"Report Player\",payment,").contains(",-20.00,100.00");
+
+        assertThat(call(HttpMethod.GET, "/api/admin/finance/reports/ledger.csv", p[1], null).status()).isEqualTo(403);
+    }
 }

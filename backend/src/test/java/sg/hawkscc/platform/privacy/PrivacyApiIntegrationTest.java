@@ -17,6 +17,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.client.RestClient;
 
@@ -44,6 +45,9 @@ class PrivacyApiIntegrationTest {
 
     @Autowired
     MailGateway mail;
+
+    @Autowired
+    JdbcClient jdbc;
 
     RestClient http;
     String admin;
@@ -125,6 +129,9 @@ class PrivacyApiIntegrationTest {
         String feed = ((String) call(HttpMethod.POST, "/api/me/calendar", p[1], null).get("url"))
                 .substring("http://localhost:8081".length());
         assertThat(call(HttpMethod.GET, feed, null, null).status()).isEqualTo(200);
+        assertThat(call(HttpMethod.POST, "/api/me/devices", p[1], Map.of("token",
+                "ExponentPushToken[erase" + UUID.randomUUID().toString().replace("-", "") + "]", "platform", "ios")).status())
+                .isEqualTo(204);
         Result asked = call(HttpMethod.POST, "/api/me/privacy-requests", p[1], Map.of("reason", "Moving overseas"));
         assertThat(asked.status()).isEqualTo(201);
         String id = (String) asked.get("id");
@@ -152,6 +159,8 @@ class PrivacyApiIntegrationTest {
         assertThat((String) member.get("email")).endsWith("@erased.invalid");
         assertThat(member.get("phone")).isNull();
         assertThat(call(HttpMethod.GET, feed, null, null).status()).isEqualTo(404);
+        assertThat(jdbc.sql("select count(*) from push_devices where member_id = cast(:m as uuid)").param("m", p[0])
+                .query(Integer.class).single()).isZero();
     }
 
     @Test

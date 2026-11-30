@@ -7,6 +7,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,6 +25,8 @@ import sg.hawkscc.platform.identity.CurrentMember;
 import sg.hawkscc.platform.identity.Role;
 import sg.hawkscc.platform.matches.FixtureRepository.Details;
 import sg.hawkscc.platform.matches.FixtureRepository.FixtureRow;
+import sg.hawkscc.platform.notify.PushService;
+import sg.hawkscc.platform.notify.Topic;
 
 /**
  * Fixtures and results, each member's availability, and the selected team (docs/07). Admins
@@ -46,9 +49,11 @@ public class FixtureService {
     private final TransactionTemplate tx;
     private final Clock clock;
     private final ZoneId zone;
+    private final PushService push;
 
     public FixtureService(FixtureRepository repo, AuditLog audit, ClubContext club, TransactionTemplate tx,
-                          Clock clock, @Value("${hawks.timezone:Asia/Singapore}") String zone) {
+                          Clock clock, @Value("${hawks.timezone:Asia/Singapore}") String zone, PushService push) {
+        this.push = push;
         this.repo = repo;
         this.audit = audit;
         this.club = club;
@@ -164,6 +169,10 @@ public class FixtureService {
             repo.cancel(id, why);
             audit.record(club.clubId(), actor.memberId(), "fixture.cancelled", "fixture", id, map("reason", why));
         });
+        if (!row.status().equals("cancelled")) {
+            push.notify(Topic.FIXTURE_CHANGES, null, "Match cancelled: vs " + row.opponent(),
+                    when(row) + ". " + why, "/matches/" + id);
+        }
         return detail(actor, id);
     }
 
@@ -203,6 +212,10 @@ public class FixtureService {
         if (captains > 1 || keepers > 1) {
             throw MatchesException.badRequest("Pick at most one captain and one wicketkeeper.");
         }
+        Set<UUID> alreadyTold = new HashSet<>();
+        if (row.selectionPublished()) {
+            repo.selection(id).forEach(r -> alreadyTold.add(r.memberId()));
+        }
         tx.executeWithoutResult(s -> {
             repo.clearSelection(id);
             for (Pick p : team) {
@@ -213,6 +226,13 @@ public class FixtureService {
             audit.record(club.clubId(), actor.memberId(), publish ? "fixture.team_announced" : "fixture.team_saved",
                     "fixture", id, map("players", team.size()));
         });
+        if (publish) {
+            // Only people newly in the team: re-announcing after a change doesn't ping everyone again.
+            List<UUID> newlyPicked = team.stream().map(Pick::memberId).filter(m -> !alreadyTold.contains(m)).toList();
+            push.notify(Topic.TEAM, newlyPicked, "You're in the team vs " + row.opponent(),
+                    when(row) + (row.venue() == null ? "" : " at " + row.venue()) + ". Open the app for the full team.",
+                    "/matches/" + id);
+        }
         return detail(actor, id);
     }
 
@@ -224,6 +244,11 @@ public class FixtureService {
 
     private boolean open(FixtureRow row) {
         return row.status().equals("scheduled") && row.startsAt().isAfter(clock.instant());
+    }
+
+    /** e.g. "Sat 6 Dec, 09:30" in the club's time zone. */
+    private String when(FixtureRow r) {
+        return r.startsAt().atZone(zone).format(DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", Locale.ENGLISH));
     }
 
     private FixtureViews.Fixture view(FixtureRow r) {
