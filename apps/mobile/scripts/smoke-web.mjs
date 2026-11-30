@@ -83,6 +83,29 @@ const notice = {
   readCount: 3,
   email: null,
 };
+const fixture = {
+  id: '00000000-0000-0000-0000-0000000000f1',
+  competition: 'SCA Division 3',
+  opponent: 'Rovers CC',
+  venue: 'Kallang Cricket Field',
+  venueNotes: 'Report 45 minutes before the start.',
+  mapUrl: null,
+  startsAt: '2027-01-09T01:30:00Z',
+  date: '2027-01-09',
+  time: '09:30',
+  homeAway: 'home',
+  status: 'scheduled',
+  open: true,
+  outcome: null,
+  hawksScore: null,
+  opponentScore: null,
+  resultNote: null,
+  cancelReason: null,
+  myAvailability: null,
+  counts: { yes: 4, maybe: 1, no: 2, noAnswer: 8 },
+  selectionPublished: false,
+  mySelection: null,
+};
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'Authorization, Content-Type',
@@ -108,6 +131,15 @@ await page.route(`${api}/**`, (route) => {
     return json(route, 200, {
       notice: { ...notice, unread: false },
       replies: [{ id: 'r1', authorName: 'Nina Newplayer', mine: false, body: 'See you there', createdAt: '2026-11-02T00:00:00Z', hidden: false, hiddenReason: null }],
+    });
+  }
+  if (path === '/api/fixtures') return json(route, 200, [fixture]);
+  if (path === '/api/fixtures/past') return json(route, 200, []);
+  if (path === `/api/fixtures/${fixture.id}`) {
+    return json(route, 200, {
+      fixture,
+      squad: [{ memberId: admin.id, name: admin.displayName, status: null, note: null }],
+      selection: [],
     });
   }
   if (path === '/api/me/statement') return json(route, 200, statement);
@@ -174,7 +206,12 @@ check(await visible('left of S$50.00'), 'money shows a part-paid charge');
 check(await visible('Payment received (paynow)'), 'money lists the statement');
 
 await page.getByRole('tab', { name: 'Matches' }).click();
-check(await visible('Not built yet'), 'matches tab renders its placeholder');
+check(await visible('vs Rovers CC'), 'matches lists upcoming fixtures');
+check(await visible('Reply needed'), 'matches flags fixtures waiting for your answer');
+await page.getByText('vs Rovers CC').first().click();
+check(await visible('Can you play?'), 'a fixture asks for your availability');
+check(await visible('Pick team'), 'admins can pick the team');
+await page.goto(base, { waitUntil: 'networkidle' });
 
 await page.getByRole('tab', { name: 'Money' }).click();
 await page.getByText('Club finances').first().click();
