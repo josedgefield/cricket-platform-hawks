@@ -42,9 +42,21 @@ class AuthController {
     record ResetRequest(@NotBlank @Size(max = 254) String email) {
     }
 
+    record SecondStep(@NotBlank @Size(max = 100) String ticket, @NotBlank @Size(max = 20) String code) {
+    }
+
     @PostMapping("/sign-in")
     AuthService.SignedIn signIn(@Valid @RequestBody SignIn body, HttpServletRequest request) {
         return auth.signIn(body.email(), body.password(), request.getRemoteAddr(), request.getHeader(HttpHeaders.USER_AGENT));
+    }
+
+    /**
+     * For a member with two-step sign-in on, sign-in answers with {@code twoFactorTicket} instead
+     * of a token: send it here with the 6-digit code from the app, or a recovery code.
+     */
+    @PostMapping("/sign-in/two-factor")
+    AuthService.SignedIn secondStep(@Valid @RequestBody SecondStep body, HttpServletRequest request) {
+        return auth.completeSignIn(body.ticket(), body.code(), request.getHeader(HttpHeaders.USER_AGENT));
     }
 
     @PostMapping("/sign-out")
