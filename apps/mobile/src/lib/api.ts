@@ -125,6 +125,32 @@ export type NotificationSettings = {
 };
 export type CalendarFeed = { active: boolean; url: string | null };
 
+export type MembershipType = 'full' | 'student' | 'social' | 'guest';
+export type MembershipStatus = 'active' | 'inactive' | 'guest' | 'alumni';
+
+export type Season = { id: string; label: string; startsOn: string; endsOn: string; current: boolean; members: number };
+
+export type Roster = {
+  season: Season;
+  members: {
+    memberId: string;
+    name: string;
+    memberStatus: string;
+    type: MembershipType | null;
+    status: MembershipStatus | null;
+    note: string | null;
+  }[];
+};
+
+export type MyMembership = {
+  season: string;
+  startsOn: string;
+  endsOn: string;
+  current: boolean;
+  type: MembershipType;
+  status: MembershipStatus;
+};
+
 export type TwoFactorStatus = { enabled: boolean; required: boolean; adminLocked: boolean; recoveryCodesLeft: number };
 export type Invitation = { email: string; displayName: string; clubName: string };
 
@@ -423,6 +449,14 @@ export const api = {
   calendar: () => get<CalendarFeed>('/api/me/calendar'),
   createCalendar: () => request<CalendarFeed>('POST', '/api/me/calendar'),
   turnOffCalendar: () => request<void>('DELETE', '/api/me/calendar'),
+  myMemberships: () => get<MyMembership[]>('/api/me/memberships'),
+  seasons: () => get<Season[]>('/api/admin/seasons'),
+  createSeason: (s: { label: string; startsOn: string; endsOn: string }) => request<Season>('POST', '/api/admin/seasons', s),
+  roster: (seasonId: string) => get<Roster>(`/api/admin/seasons/${enc(seasonId)}/memberships`),
+  setMembership: (seasonId: string, memberId: string, m: { type: MembershipType; status: MembershipStatus; note?: string }) =>
+    request<Roster>('PUT', `/api/admin/seasons/${enc(seasonId)}/memberships/${enc(memberId)}`, m),
+  removeMembership: (seasonId: string, memberId: string) =>
+    request<Roster>('DELETE', `/api/admin/seasons/${enc(seasonId)}/memberships/${enc(memberId)}`),
   twoFactor: () => get<TwoFactorStatus>('/api/me/two-factor'),
   setUpTwoFactor: () => request<{ secret: string; uri: string }>('POST', '/api/me/two-factor/setup'),
   enableTwoFactor: (code: string) => request<{ codes: string[] }>('POST', '/api/me/two-factor/enable', { code }),

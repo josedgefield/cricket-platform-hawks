@@ -32,7 +32,7 @@ progress reports themselves live in the Obsidian vault, not in this repo.
 | 2 | Member sign-in: invites, passwords, profiles, no self sign-up | 0 | ID-1, ID-2, ID-3 | Done | Production email still needs a domain and SMTP sender (Q24) |
 | 3 | Roles, admin two-factor login, audit log | 0 | NF-1, NF-6 | Done | Two-step sign-in required for admins and superusers; recovery codes; superuser reset |
 | 4 | Error tracking, nightly backups, restore drill | 0 | NF-3 | Partly done | Backup script drafted, not running |
-| 5 | Season memberships | 1 | ID-4 | Not started | — |
+| 5 | Season memberships | 1 | ID-4 | Done | More → Seasons and memberships: club seasons, each member's type (full, student, social, guest) and status (active, inactive, guest, alumni); members see theirs on More |
 | 6 | Fee schedules and charges | 1 | FI-1, FI-2 | Blocked | Fee structure (Q2) |
 | 7 | Ledger: statement, balance, allocations, adjustments | 1 | FI-3, FI-8, FI-9 | Done | Also manual charges (one, some or all members) and recording payments; Money tab and admin finance screens. Reports/CSV not built |
 | 8 | PayNow QR, "I've paid" claims, treasurer confirmation | 1 | FI-4, FI-5, FI-6 | Blocked | PayNow recipient account (Q3) |

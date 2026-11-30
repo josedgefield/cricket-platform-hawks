@@ -11,6 +11,7 @@ import { Spacing } from '@/constants/theme';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { canManageMembers, passwordProblem, roleLabel } from '@/lib/members';
+import { useAsync } from '@/lib/use-async';
 
 export default function MoreScreen() {
   const t = useTheme();
@@ -26,6 +27,7 @@ export default function MoreScreen() {
           <Chip label={roleLabel(me.role)} tone={me.role === 'player' ? 'muted' : 'gold'} />
         </View>
         <Body muted>{me.email}</Body>
+        <MyMembershipLine />
         {canManageMembers(me.role) ? (
           <Link href="/admin/users" style={[styles.link, { color: t.link }]}>
             <Text>Manage users →</Text>
@@ -34,6 +36,11 @@ export default function MoreScreen() {
         {canManageMembers(me.role) ? (
           <Link href="/admin/finance" style={[styles.link, { color: t.link }]}>
             <Text>Club finances →</Text>
+          </Link>
+        ) : null}
+        {canManageMembers(me.role) ? (
+          <Link href="/admin/seasons" style={[styles.link, { color: t.link }]}>
+            <Text>Seasons and memberships →</Text>
           </Link>
         ) : null}
         {canManageMembers(me.role) ? (
@@ -58,6 +65,19 @@ export default function MoreScreen() {
 
       <Button label="Sign out" variant="outline" onPress={() => void auth.signOut()} />
     </Screen>
+  );
+}
+
+/** "2026 season: Full member, active", from the current season (or the latest). */
+function MyMembershipLine() {
+  const mine = useAsync(() => api.myMemberships(), []);
+  if (mine.status !== 'success' || mine.data.length === 0) return null;
+  const m = mine.data.find((x) => x.current) ?? mine.data[0];
+  const type = m.type.charAt(0).toUpperCase() + m.type.slice(1);
+  return (
+    <Body muted>
+      {m.season} season: {type} member, {m.status}
+    </Body>
   );
 }
 
