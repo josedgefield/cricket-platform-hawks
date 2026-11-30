@@ -20,6 +20,7 @@
 | 13 | [Roadmap & MVP](13_ROADMAP_MVP.md) | Phases, exit criteria |
 | 14 | [Claude Code Build Rules](14_CLAUDE_CODE_BUILD_RULES.md) | How AI-assisted development must work in this repo |
 | 15 | [Open Questions](15_OPEN_QUESTIONS.md) | Decisions needed from the club |
+| 16 | [Manual Test Checklist](16_MANUAL_TEST_CHECKLIST.md) | Walking through the app on a demo server or before a release |
 | — | [Sources](SOURCES.md) | External references used |
 
 **Related:**
