@@ -42,7 +42,7 @@ function TwoFactorNeeded() {
   );
 }
 
-export function BackLink({ href, label }: { href: '/' | '/more' | '/matches' | '/admin/users' | '/admin/finance'; label: string }) {
+export function BackLink({ href, label }: { href: string; label: string }) {
   const t = useTheme();
   return (
     <Link href={href} style={[styles.back, { color: t.link }]}>

@@ -8,6 +8,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -60,6 +62,51 @@ public class StatsImportService {
 
     public UUID ensureCompetition(Source source, String name, String season, String externalId) {
         return repo.ensureCompetition(club.clubId(), source, name, season, externalId);
+    }
+
+    /**
+     * What an import would do, without saving anything: the rows read, which names are new
+     * players, warnings, and the errors that would stop it. Same parsing as the import.
+     */
+    public ImportPreview preview(UUID competitionId, StatKind kind, String rawContent) {
+        UUID clubId = club.clubId();
+        var competition = repo.findCompetition(clubId, competitionId)
+                .orElseThrow(() -> new NotFoundException("Competition " + competitionId + " not found"));
+        Source source = competition.source();
+        String content = normalise(rawContent);
+        boolean unchanged = repo.recordExists(clubId, source, competition.id(), kind, sha256(content));
+        List<ImportPreview.Row> rows = new ArrayList<>();
+        List<String> newPlayers = new ArrayList<>();
+        List<String> warnings = new ArrayList<>();
+        if (kind == StatKind.STANDINGS) {
+            var parsed = StandingsCsvParser.parse(content);
+            for (var r : parsed.rows()) {
+                Map<String, Object> figures = new LinkedHashMap<>();
+                figures.put("position", r.position());
+                figures.put("matches", r.matches());
+                figures.put("won", r.won());
+                figures.put("lost", r.lost());
+                figures.put("points", r.points());
+                figures.put("netRunRate", r.netRunRate());
+                rows.add(new ImportPreview.Row(r.team(), true, figures));
+            }
+            return new ImportPreview(unchanged, rows.size(), rows, List.of(), List.of(), parsed.errors());
+        }
+        var parsed = LeaderboardCsvParser.parse(content, kind);
+        for (var row : parsed.rows()) {
+            row.warnings().forEach(w -> warnings.add("Line " + row.line() + " (" + row.sourceName() + "): " + w));
+            if (row.duplicate()) {
+                continue;
+            }
+            boolean known = repo.findPlayerByAlias(clubId, source, NameKey.of(row.sourceName())).isPresent();
+            if (!known) {
+                newPlayers.add(row.sourceName());
+            }
+            Map<String, Object> figures = new LinkedHashMap<>();
+            row.values().forEach((column, value) -> figures.put(column.dbName(), value));
+            rows.add(new ImportPreview.Row(row.sourceName(), known, figures));
+        }
+        return new ImportPreview(unchanged, rows.size(), rows, newPlayers, warnings, parsed.errors());
     }
 
     public ImportResult importLeaderboard(LeaderboardImport cmd) {
