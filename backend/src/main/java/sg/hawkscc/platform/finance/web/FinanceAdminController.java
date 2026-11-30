@@ -9,7 +9,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import sg.hawkscc.platform.finance.FinanceReports;
 import sg.hawkscc.platform.finance.FinanceService;
 import sg.hawkscc.platform.finance.FinanceViews;
 import sg.hawkscc.platform.finance.domain.LedgerRows.AdjustmentKind;
@@ -33,9 +37,11 @@ import sg.hawkscc.platform.identity.CurrentMember;
 class FinanceAdminController {
 
     private final FinanceService finance;
+    private final FinanceReports reports;
 
-    FinanceAdminController(FinanceService finance) {
+    FinanceAdminController(FinanceService finance, FinanceReports reports) {
         this.finance = finance;
+        this.reports = reports;
     }
 
     record Charges(List<UUID> memberIds, Boolean everyone, @NotBlank @Size(max = 140) String description,
@@ -49,6 +55,25 @@ class FinanceAdminController {
 
     record Adjustment(@NotBlank String kind, UUID chargeId, UUID paymentId, UUID memberId, Long amountCents,
                       @NotBlank @Size(max = 300) String reason, @NotBlank @Size(max = 80) String requestKey) {
+    }
+
+    /** Every member's balance, with overdue amounts by age, as a spreadsheet. */
+    @GetMapping("/reports/balances.csv")
+    ResponseEntity<String> balancesCsv() {
+        return csv("hawks-balances", reports.balancesCsv());
+    }
+
+    /** Every charge, payment and correction, as a spreadsheet. */
+    @GetMapping("/reports/ledger.csv")
+    ResponseEntity<String> ledgerCsv() {
+        return csv("hawks-ledger", reports.ledgerCsv());
+    }
+
+    private static ResponseEntity<String> csv(String name, String body) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + name + "-" + LocalDate.now() + ".csv\"")
+                .contentType(MediaType.parseMediaType("text/csv; charset=utf-8"))
+                .body(body);
     }
 
     /** Totals and every member's balance. */

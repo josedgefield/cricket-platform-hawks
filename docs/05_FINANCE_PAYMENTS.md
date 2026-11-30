@@ -35,7 +35,12 @@ The `finance` module in the backend (`V5__finance.sql`, `/api/admin/finance/*`, 
 - **Repeated requests:** every write carries a `requestKey`. Sending the same key again returns the first result, so a double tap never records a payment twice.
 - **References:** `HWK-C-00001` for charges, `HWK-P-00001` for payments.
 
-**Not built yet:** fee schedules (Q2), PayNow QR and "I've paid" claims (Q3), bank CSV matching, reminders, reports/CSV export, and 2FA for admins, which is required before real money data goes in.
+- **Reports (2026-11-30):** Club finances → Reports downloads CSV files (`/api/admin/finance/reports/balances.csv` and `ledger.csv`):
+  - **balances:** each member's balance, still owed, paid in advance, and overdue amounts by age (1–30, 31–60, 61–90 and over 90 days), with totals;
+  - **ledger:** every row with the member's running balance.
+  Cells that start like a formula are prefixed so spreadsheets show them as text.
+
+**Not built yet:** fee schedules (Q2), PayNow QR and "I've paid" claims (Q3), bank CSV matching, and reminders.
 
 ## 3. Charge lifecycle
 ```
