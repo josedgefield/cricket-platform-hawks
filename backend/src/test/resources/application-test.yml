@@ -1,5 +1,8 @@
 hawks:
   identity:
+    # Local only. Two-step sign-in can be tried from More, but isn't required here.
+    require-two-factor-for-admins: false
+    secret-key: dGVzdC1vbmx5LWtleS1ub3QtZm9yLXByb2QtdXNlISE=
     dev-superuser:
       email: test-admin@hawks.local
       password: test-admin-password

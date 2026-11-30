@@ -134,6 +134,9 @@ Nobody signs themselves up. Roles: **player**, **admin** and **superuser** (supp
 - Sessions end after 60 days without use for players, 14 days for admins and superusers, and at
   once on sign-out, password reset, role change or deactivation.
 - "Deleting" a member deactivates them: they can't sign in, and their history stays.
+- **Two-step sign-in:** admins and superusers need an authenticator app for admin features on a server
+  (`HAWKS_REQUIRE_2FA`, default on; off in `dev` so you can try things quickly). Turn it on from More.
+  `HAWKS_SECRET_KEY` (32 random bytes, base64) encrypts the stored secrets.
 
 ## Linking a player's names across sources
 

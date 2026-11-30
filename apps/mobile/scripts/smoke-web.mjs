@@ -126,6 +126,7 @@ await page.route(`${api}/**`, (route) => {
   }
   if (path === '/api/auth/sign-out') return route.fulfill({ status: 204, headers: cors });
   if (path === '/api/me') return json(route, 200, admin);
+  if (path === '/api/me/two-factor') return json(route, 200, { enabled: true, required: true, adminLocked: false, recoveryCodesLeft: 8 });
   if (path === '/api/notices') return json(route, 200, [notice]);
   if (path === `/api/notices/${notice.id}`) {
     return json(route, 200, {

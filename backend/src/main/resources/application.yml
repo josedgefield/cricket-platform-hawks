@@ -53,6 +53,11 @@ hawks:
   app:
     base-url: ${HAWKS_APP_BASE_URL:http://localhost:8081}
   identity:
+    # Admins and superusers need two-step sign-in (an authenticator app) for admin features.
+    require-two-factor-for-admins: ${HAWKS_REQUIRE_2FA:true}
+    # Encrypts stored authenticator secrets: 32 random bytes in base64 (openssl rand -base64 32).
+    # Keep it safe and don't change it: members would have to set two-step sign-in up again.
+    secret-key: ${HAWKS_SECRET_KEY:}
     # A new server invites this person as the first superuser (only if none exists yet).
     bootstrap-superuser:
       email: ${HAWKS_BOOTSTRAP_SUPERUSER_EMAIL:}

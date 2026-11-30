@@ -47,6 +47,7 @@ token (GitHub → Settings → Developer settings → Fine-grained tokens, read 
 |---|---|
 | `HAWKS_DOMAIN` | **Demo without a domain:** your IP with dashes plus `.sslip.io`, e.g. `203-0-113-10.sslip.io`. It points at your server for free, and Caddy gets a real HTTPS certificate for it. **Later:** your club domain, e.g. `app.hawkscc.sg`, with an A record pointing at the IP |
 | `POSTGRES_PASSWORD` | A long random string (`openssl rand -base64 32`) |
+| `HAWKS_SECRET_KEY` | Another `openssl rand -base64 32`. Encrypts two-step sign-in secrets: keep a copy in the club's password manager and never change it |
 | `HAWKS_BOOTSTRAP_SUPERUSER_EMAIL` | Your email: the first support account |
 | `HAWKS_BOOTSTRAP_SUPERUSER_NAME` | Your name |
 | `HAWKS_BOOTSTRAP_SUPERUSER_PASSWORD` | **Without email set up (a demo):** a password of 8+ characters, so you can sign in straight away. Remove it after your first sign-in. **With email:** leave empty and you'll get an invite email instead |
@@ -68,20 +69,22 @@ Open `https://<HAWKS_DOMAIN>` (e.g. `https://203-0-113-10.sslip.io`). The first 
 minute while Caddy gets the certificate.
 
 ## 6. Show it to people
-1. **Sign in** with the bootstrap email and password. Then in **More → Change password** pick a new
+1. **Install an authenticator app** on your phone first (Google Authenticator, Microsoft Authenticator or 1Password). Admin features need two-step sign-in: the app walks you through it on the More tab. Keep the recovery codes it shows.
+2. **Sign in** with the bootstrap email and password. Then in **More → Change password** pick a new
    one, and remove `HAWKS_BOOTSTRAP_SUPERUSER_PASSWORD` from `.env`.
-2. **Invite people:** More → Manage users → Invite a member. Without email set up, the app shows an
+3. **Invite people:** More → Manage users → Invite a member. Without email set up, the app shows an
    **invite link**: tap *Share link* and send it on WhatsApp. They open it, choose a password, and
    they're in. Make a committee member an **admin** from their page (support only).
-3. **Things to show:**
+4. **Things to show:**
    - **Home:** notices, with reactions and replies.
    - **Matches:** fixtures, "can you play?", picking the team, results.
    - **Stats:** SCA and BPL figures, added up per player.
    - **Money:** what a player owes. An admin adds charges and records payments in Club finances.
-4. On a phone, use the browser's **Add to Home Screen** for an app-like icon.
+5. On a phone, use the browser's **Add to Home Screen** for an app-like icon.
 
-> The demo has **no two-step sign-in for admins yet**. Use example amounts, not the club's real
-> finances, until that is built (`docs/FEATURES.md` #3).
+> Admins and support need two-step sign-in before they can use admin features. Players don't, but
+> can turn it on in More. Someone who loses their phone and recovery codes can be reset by another
+> superuser (their page in Manage users).
 
 ## Email (when you're ready)
 Invites and password resets need an email sender. You need a domain for this (`docs/15` Q24):

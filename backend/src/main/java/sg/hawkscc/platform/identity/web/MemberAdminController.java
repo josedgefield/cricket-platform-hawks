@@ -26,6 +26,7 @@ import sg.hawkscc.platform.identity.MemberService;
 import sg.hawkscc.platform.identity.MemberStatus;
 import sg.hawkscc.platform.identity.MemberView;
 import sg.hawkscc.platform.identity.Role;
+import sg.hawkscc.platform.identity.TwoFactorService;
 
 /**
  * Member management for admins and superusers (ROLE_ADMIN). Which members an admin may change
@@ -36,9 +37,11 @@ import sg.hawkscc.platform.identity.Role;
 class MemberAdminController {
 
     private final MemberService members;
+    private final TwoFactorService twoFactor;
 
-    MemberAdminController(MemberService members) {
+    MemberAdminController(MemberService members, TwoFactorService twoFactor) {
         this.members = members;
+        this.twoFactor = twoFactor;
     }
 
     record Invite(@NotBlank @Email @Size(max = 254) String email, @NotBlank @Size(max = 80) String displayName,
@@ -91,6 +94,13 @@ class MemberAdminController {
     @PostMapping("/{id}/resend-invite")
     MemberView resendInvite(@AuthenticationPrincipal CurrentMember me, @PathVariable UUID id) {
         return members.resendInvite(me, id);
+    }
+
+    /** Superusers only: for a member who lost their phone and recovery codes. Signs them out everywhere. */
+    @PostMapping("/{id}/reset-two-factor")
+    MemberView resetTwoFactor(@AuthenticationPrincipal CurrentMember me, @PathVariable UUID id) {
+        twoFactor.reset(me, id);
+        return members.get(me, id);
     }
 
     /** Superusers only. */
