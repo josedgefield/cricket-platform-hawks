@@ -184,6 +184,30 @@ export type FinanceOverview = {
   members: MemberBalance[];
 };
 
+// ---- Stats admin (backend stats module) ----
+
+export type StatsKind = 'batting' | 'bowling' | 'fielding' | 'standings';
+
+export type ImportPreview = {
+  unchanged: boolean;
+  rowCount: number;
+  rows: { name: string; known: boolean; figures: Record<string, string | number | null> }[];
+  newPlayers: string[];
+  warnings: string[];
+  errors: string[];
+};
+
+export type ImportResult = {
+  status: 'IMPORTED' | 'UNCHANGED';
+  kind: string;
+  rowsApplied: number;
+  playersCreated: number;
+  newPlayers: string[];
+  warnings: string[];
+};
+
+export type LinkResult = { playerId: string; player: string; source: SourceCode; sourceName: string; outcome: 'LINKED' | 'UNCHANGED'; rowsMoved: number };
+
 // ---- Notices (backend comms module) ----
 
 export type ReactionKey = 'like' | 'done' | 'cricket' | 'clap' | 'question';
@@ -298,17 +322,17 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
   onUnauthorized = handler;
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, text?: boolean): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   const headers: Record<string, string> = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (body !== undefined) headers['Content-Type'] = text ? 'text/csv; charset=utf-8' : 'application/json';
   if (authToken) headers.Authorization = `Bearer ${authToken}`;
   try {
     const res = await fetch(API_URL + path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : text ? String(body) : JSON.stringify(body),
       signal: controller.signal,
     });
     if (!res.ok) {
@@ -406,6 +430,19 @@ export const api = {
     request<FixtureDetail>('POST', `/api/admin/fixtures/${enc(id)}/cancel`, { reason }),
   selectTeam: (id: string, players: { memberId: string; role: SelectionRole }[], publish: boolean) =>
     request<FixtureDetail>('PUT', `/api/admin/fixtures/${enc(id)}/selection`, { players, publish }),
+
+  createCompetition: (c: { source: SourceCode; name: string; season?: string }) =>
+    request<{ id: string }>('POST', '/api/admin/stats/competitions', c),
+  previewImport: (competitionId: string, kind: StatsKind, content: string) =>
+    request<ImportPreview>('POST', `/api/admin/stats/competitions/${enc(competitionId)}/imports/${kind}/preview`, content, true),
+  importTable: (competitionId: string, kind: StatsKind, content: string, options: { group?: string; origin?: string }) => {
+    const params = new URLSearchParams({ capturedOn: new Date().toISOString().slice(0, 10) });
+    if (options.group) params.set('group', options.group);
+    if (options.origin) params.set('origin', options.origin);
+    return request<ImportResult>('POST', `/api/admin/stats/competitions/${enc(competitionId)}/imports/${kind}?${params}`, content, true);
+  },
+  linkPlayer: (player: string, source: SourceCode, sourceName: string) =>
+    request<LinkResult>('POST', '/api/admin/stats/player-links', { player, source, sourceName }),
 
   myStatement: () => get<Statement>('/api/me/statement'),
   financeOverview: () => get<FinanceOverview>('/api/admin/finance/overview'),

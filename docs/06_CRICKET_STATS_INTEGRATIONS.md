@@ -29,7 +29,7 @@
 
 **Current data:** `backend/src/main/resources/seed/sca/club-league-2025-div3/` holds `sca-div3-2025-batting.csv`, `sca-div3-2025-bowling.csv` and `sca-div3-2025-fielding.csv`, transcribed from the HAR exactly as printed (21 batters, 12 bowlers, 21 fielders). They load at startup into the competition "SCA Club League 2025 - Division 3", the same name `backend/scripts/import-sca.sh` uses, so a later manual import updates it instead of creating a duplicate. **Nothing fetches SCA pages automatically.**
 
-**Updating:** after a match day, a stats admin downloads the three CSVs (or copies the tables) and runs `import-sca.sh` or posts them to the admin import endpoint. Unchanged files are no-ops. Scheduled fetching stays off until Q4 settles what CricClubs allows.
+**Updating:** after a match day, an admin opens **Stats → Import stats** in the app, picks the competition and table, pastes the CSV or the copied table, and taps **Check**. The preview (`POST …/imports/{kind}/preview`, which saves nothing) shows the rows, names seen for the first time, warnings and errors. **Import** then saves it. `import-sca.sh` does the same from a terminal. Unchanged content is a no-op. Scheduled fetching stays off until Q4 settles what CricClubs allows.
 
 ## CricHeroes (BPL and other tournaments)
 
