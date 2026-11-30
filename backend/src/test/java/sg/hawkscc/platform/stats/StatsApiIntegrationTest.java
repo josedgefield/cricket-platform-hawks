@@ -327,6 +327,7 @@ class StatsApiIntegrationTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void previewSaysWhatAnImportWouldDoAndSavesNothing() {
         UUID competitionId = newCompetition("sca");
         String newName = "Preview Player " + UUID.randomUUID().toString().substring(0, 6);
@@ -339,8 +340,8 @@ class StatsApiIntegrationTest {
                 .retrieve().body(new ParameterizedTypeReference<>() {
                 });
         assertThat(preview).containsEntry("unchanged", false);
-        assertThat((List<?>) preview.get("newPlayers")).contains(newName);
-        assertThat((List<?>) preview.get("warnings")).isNotEmpty();   // the "x" innings is left blank
+        assertThat((List<Object>) preview.get("newPlayers")).contains((Object) newName);
+        assertThat((List<Object>) preview.get("warnings")).isNotEmpty();   // the "x" innings is left blank
         assertThat(players("sca", competitionId)).isEmpty();
         assertThat(jdbc.sql("select count(*) from sync_runs where competition_id = :c").param("c", competitionId)
                 .query(Long.class).single()).isZero();
@@ -355,7 +356,7 @@ class StatsApiIntegrationTest {
                 .retrieve().body(new ParameterizedTypeReference<>() {
                 });
         assertThat(again).containsEntry("unchanged", true);
-        assertThat((List<?>) again.get("newPlayers")).isEmpty();
+        assertThat((List<Object>) again.get("newPlayers")).isEmpty();
     }
 
     @Test
