@@ -34,7 +34,7 @@ export default function ResetPasswordScreen() {
     setError(null);
     try {
       const result = await api.resetPassword(token, password);
-      if (result.token) {
+      if (result.token !== null) {
         await auth.completeSignIn(result);
         router.replace('/');
       } else {

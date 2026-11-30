@@ -80,7 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ...state,
       signIn: async (email, password) => {
         const result = await api.signIn(email.trim(), password);
-        if (result.twoFactorTicket) {
+        if (result.token === null) {
           return { twoFactorTicket: result.twoFactorTicket };
         }
         await remember(result);
@@ -88,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       completeTwoFactor: async (ticket, code) => {
         const result = await api.completeSignIn(ticket, code.trim());
-        if (result.token) {
+        if (result.token !== null) {
           await remember(result);
         }
       },

@@ -33,7 +33,7 @@ export default function AcceptInviteScreen() {
     setError(null);
     try {
       const result = await api.acceptInvite(token as string, password);
-      if (result.token) {
+      if (result.token !== null) {
         await auth.completeSignIn(result);
       }
       router.replace('/');
