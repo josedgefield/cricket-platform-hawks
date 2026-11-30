@@ -43,15 +43,15 @@ progress reports themselves live in the Obsidian vault, not in this repo.
 | 13 | Availability and XI selection | 2 | CR-2, CR-3 | Done | One squad for now; no reminders or push when the team is announced |
 | 14 | Announcements with replies and reactions | 2 | CO-1, CO-2 | Done | Audience is all members; optional email copy. No attachments, scheduling or push yet |
 | 15 | Push and email notifications, with preferences | 2 | CO-3 | Not started | — |
-| 16 | Stats import, API and app Stats tab | 3 | CR-4, CR-5, CR-6 | Partly done | BPL 2025 + SCA Div 3 2025 bundled and added up per player; admin import UI not built |
-| 17 | Stats import screen with preview | 3 | CR-5 | Not started | — |
-| 18 | Link one player's names across sources | 3 | CR-4 | Partly done | Links file + admin API done; no admin screen; Vishal link unconfirmed (Q23) |
+| 16 | Stats import, API and app Stats tab | 3 | CR-4, CR-5, CR-6 | Done | BPL 2025 + SCA Div 3 2025 bundled and added up per player; admins import more from the app |
+| 17 | Stats import screen with preview | 3 | CR-5 | Done | Paste a table, check what it would do (new names, warnings, errors), then import |
+| 18 | Link one player's names across sources | 3 | CR-4 | Done | From the Import stats screen; Vishal link still unconfirmed (Q23) |
 | 19 | Audited stats corrections | 3 | CR-7 | Not started | — |
 | 20 | SCA stats | 3 | CR-5 | Done | Div 3 2025 bundled; updates are manual imports until Q4 decides on scheduled fetching |
 | 21 | Scheduled sync from export links | 3 | CR-5 | Blocked | SCA permission (Q19) |
 | 22 | Match scorecards, player profiles, charts | 3 | CR-4, CR-8 | Not started | Scorecards from SCA and CricHeroes |
-| 23 | Calendar feed and venue info | 4 | CO-4, CO-5 | Built (calendar link; per-fixture "add to calendar" not yet) | `claude/calendar-feed` |
-| 24 | Feedback form | 4 | CO-6 | Not started | — |
+| 23 | Calendar feed and venue info | 4 | CO-4, CO-5 | Done | More → Match calendar: a private link for Google/Apple/Outlook calendars (per-fixture "add to calendar" not yet) |
+| 24 | Feedback form | 4 | CO-6 | Done | More → Feedback, optionally anonymous; admins work through it in More → Feedback inbox |
 | 25 | Privacy notice, consents, account deletion | 4 | ID-5, WEB-2 | Not started | DPO named (Q13), consent for public names (Q22) |
 | 26 | Public club website | 4 | WEB-1 | Not started | Domain (Q15) |
 | 27 | App Store and Play Store release | 4 | NF-9 | Not started | Developer accounts (Q16) |

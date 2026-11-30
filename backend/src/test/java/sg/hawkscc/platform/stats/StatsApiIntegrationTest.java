@@ -327,6 +327,39 @@ class StatsApiIntegrationTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void previewSaysWhatAnImportWouldDoAndSavesNothing() {
+        UUID competitionId = newCompetition("sca");
+        String newName = "Preview Player " + UUID.randomUUID().toString().substring(0, 6);
+        String csv = "Player,Inns,NO,Runs,Balls\n" + newName + ",3,1,90,60\nBroken,x,1,2,3\n";
+        Map<String, Object> preview = http.post()
+                .uri("/api/admin/stats/competitions/" + competitionId + "/imports/batting/preview")
+                .contentType(MediaType.valueOf("text/csv"))
+                .headers(h -> h.setBearerAuth(adminToken))
+                .body(csv)
+                .retrieve().body(new ParameterizedTypeReference<>() {
+                });
+        assertThat(preview).containsEntry("unchanged", false);
+        assertThat((List<Object>) preview.get("newPlayers")).contains((Object) newName);
+        assertThat((List<Object>) preview.get("warnings")).isNotEmpty();   // the "x" innings is left blank
+        assertThat(players("sca", competitionId)).isEmpty();
+        assertThat(jdbc.sql("select count(*) from sync_runs where competition_id = :c").param("c", competitionId)
+                .query(Long.class).single()).isZero();
+
+        String good = "Player,Inns,NO,Runs,Balls\n" + newName + ",3,1,90,60\n";
+        assertThat(importCsv(competitionId, "batting", good, true)).isEqualTo(200);
+        Map<String, Object> again = http.post()
+                .uri("/api/admin/stats/competitions/" + competitionId + "/imports/batting/preview")
+                .contentType(MediaType.valueOf("text/csv"))
+                .headers(h -> h.setBearerAuth(adminToken))
+                .body(good)
+                .retrieve().body(new ParameterizedTypeReference<>() {
+                });
+        assertThat(again).containsEntry("unchanged", true);
+        assertThat((List<Object>) again.get("newPlayers")).isEmpty();
+    }
+
+    @Test
     void unknownCompetitionIs404() {
         assertThat(importCsv(UUID.randomUUID(), "batting", "Player,Runs\nX,1\n", true)).isEqualTo(404);
     }
