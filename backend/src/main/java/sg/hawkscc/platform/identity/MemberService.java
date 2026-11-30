@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -31,9 +32,11 @@ public class MemberService {
     private final ClubContext club;
     private final TransactionTemplate tx;
     private final PasswordEncoder passwordEncoder;
+    private final ApplicationEventPublisher events;
 
     public MemberService(IdentityRepository repo, IdentityMailer mailer, AuditLog audit, ClubContext club,
-                         TransactionTemplate tx, PasswordEncoder passwordEncoder) {
+                         TransactionTemplate tx, PasswordEncoder passwordEncoder, ApplicationEventPublisher events) {
+        this.events = events;
         this.repo = repo;
         this.mailer = mailer;
         this.audit = audit;
@@ -143,6 +146,33 @@ public class MemberService {
                     Map.of("previousStatus", m.status().code()));
         });
         return get(actor, id);
+    }
+
+    /**
+     * Erases a member's personal data (a PDPA deletion request): name, email, phone, password and
+     * two-step secrets go; the row stays, deactivated, so the club's accounts and stats history
+     * still add up. Support (a superuser) only, and never yourself. Can't be undone.
+     */
+    public void erase(CurrentMember actor, UUID id) {
+        if (actor.role() != Role.SUPERUSER) {
+            throw IdentityException.forbidden("Only support (a superuser) can erase a member's personal data.");
+        }
+        var m = find(id);
+        if (m.id().equals(actor.memberId())) {
+            throw IdentityException.forbidden("You can't erase your own account. Ask another superuser.");
+        }
+        keepOneSuperuser(m);
+        tx.executeWithoutResult(s -> {
+            repo.erase(id);
+            repo.expireTokens(id, IdentityRepository.Purpose.INVITE);
+            repo.expireTokens(id, IdentityRepository.Purpose.PASSWORD_RESET);
+            repo.expireTokens(id, IdentityRepository.Purpose.MFA);
+            repo.revokeSessions(id, null);
+            repo.disableTwoFactor(id);
+            // No personal data in the audit entry: just that it happened, and who did it.
+            audit.record(club.clubId(), actor.memberId(), "member.erased", "member", id, Map.of());
+            events.publishEvent(new MemberErased(club.clubId(), id));
+        });
     }
 
     /** Back to active if they had joined, otherwise back to invited (send a new invite next). */

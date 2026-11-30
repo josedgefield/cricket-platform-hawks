@@ -112,6 +112,17 @@ export type SignedIn =
   | { token: string; member: Member; twoFactorTicket: null }
   | { token: null; member: null; twoFactorTicket: string };
 
+export type PrivacyRequest = {
+  id: string;
+  memberId: string;
+  memberName: string;
+  reason: string | null;
+  status: 'open' | 'completed' | 'declined';
+  note: string | null;
+  createdAt: string;
+  handledAt: string | null;
+};
+
 export type TwoFactorStatus = { enabled: boolean; required: boolean; adminLocked: boolean; recoveryCodesLeft: number };
 export type Invitation = { email: string; displayName: string; clubName: string };
 
@@ -394,6 +405,15 @@ export const api = {
   signIn: (email: string, password: string) => request<SignedIn>('POST', '/api/auth/sign-in', { email, password }),
   signOut: () => request<void>('POST', '/api/auth/sign-out'),
   completeSignIn: (ticket: string, code: string) => request<SignedIn>('POST', '/api/auth/sign-in/two-factor', { ticket, code }),
+  myData: () => get<Record<string, unknown>>('/api/me/data'),
+  myPrivacyRequests: () => get<PrivacyRequest[]>('/api/me/privacy-requests'),
+  requestErasure: (reason: string) => request<PrivacyRequest>('POST', '/api/me/privacy-requests', { reason }),
+  privacyRequests: (status?: PrivacyRequest['status']) =>
+    get<PrivacyRequest[]>(`/api/admin/privacy-requests${status ? `?status=${status}` : ''}`),
+  completePrivacyRequest: (id: string, note: string) =>
+    request<PrivacyRequest>('POST', `/api/admin/privacy-requests/${enc(id)}/complete`, { note }),
+  declinePrivacyRequest: (id: string, note: string) =>
+    request<PrivacyRequest>('POST', `/api/admin/privacy-requests/${enc(id)}/decline`, { note }),
   twoFactor: () => get<TwoFactorStatus>('/api/me/two-factor'),
   setUpTwoFactor: () => request<{ secret: string; uri: string }>('POST', '/api/me/two-factor/setup'),
   enableTwoFactor: (code: string) => request<{ codes: string[] }>('POST', '/api/me/two-factor/enable', { code }),
