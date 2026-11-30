@@ -40,6 +40,8 @@ springdoc:
 hawks:
   # The single club this deployment serves (tenant-aware data, one club for now).
   club-slug: hawks-cc
+  # Sample notices and fixtures for a demo server; only added while the club has none.
+  demo-data: ${HAWKS_DEMO_DATA:false}
   stats:
     # Load the bundled CricHeroes BPL 2025 data on startup. Idempotent: an
     # unchanged file is recorded as "unchanged" and changes nothing.
@@ -55,3 +57,6 @@ hawks:
     bootstrap-superuser:
       email: ${HAWKS_BOOTSTRAP_SUPERUSER_EMAIL:}
       name: ${HAWKS_BOOTSTRAP_SUPERUSER_NAME:Club support}
+      # Optional: create them ready to sign in instead of emailing an invite (no email set up yet).
+      # Remove it once they have signed in and changed the password.
+      password: ${HAWKS_BOOTSTRAP_SUPERUSER_PASSWORD:}

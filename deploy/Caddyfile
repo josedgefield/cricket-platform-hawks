@@ -1,10 +1,24 @@
+# One address for everything: the API under /api, the web app for every other path.
+# HTTPS certificates come from Let's Encrypt automatically.
 {$HAWKS_DOMAIN} {
 	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
 		-Server
 	}
-	reverse_proxy app:8080
+
+	@api path /api/* /actuator/health /actuator/health/*
+	handle @api {
+		reverse_proxy app:8080
+	}
+
+	handle {
+		root * /srv/web
+		# The app handles its own routes (/matches, /accept-invite, ...) in the browser.
+		try_files {path} /index.html
+		file_server
+	}
 }

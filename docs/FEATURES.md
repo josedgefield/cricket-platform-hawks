@@ -28,7 +28,7 @@ progress reports themselves live in the Obsidian vault, not in this repo.
 
 | # | Feature | Phase | Requirement | Status | Waiting on |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Deploy backend and web app to the free VM | 0 | NF-3, NF-7 | Not started | A VM and a domain |
+| 1 | Deploy backend and web app to the free VM | 0 | NF-3, NF-7 | Partly done | Ready to deploy: one compose file serves the web app and API on one address (`deploy/README.md`); not yet run on a real VM |
 | 2 | Member sign-in: invites, passwords, profiles, no self sign-up | 0 | ID-1, ID-2, ID-3 | Done | Production email still needs a domain and SMTP sender (Q24) |
 | 3 | Roles, admin two-factor login, audit log | 0 | NF-1, NF-6 | Partly done | Roles (player/admin/superuser) and audit log done; 2FA for admins not started (needed before finance) |
 | 4 | Error tracking, nightly backups, restore drill | 0 | NF-3 | Partly done | Backup script drafted, not running |

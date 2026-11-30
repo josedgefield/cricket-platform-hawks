@@ -7,6 +7,7 @@ import jakarta.mail.internet.MimeMessage;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
 
 /** Sends through the SMTP server in spring.mail.* (Mailpit locally, e.g. Brevo in production). */
@@ -23,8 +24,8 @@ class SmtpMailGateway implements MailGateway {
     @Override
     public void send(Email email) {
         JavaMailSender mail = sender.getIfAvailable();
-        if (mail == null) {
-            throw new IllegalStateException("Email isn't set up on the server (spring.mail.host).");
+        if (mail == null || (mail instanceof JavaMailSenderImpl impl && (impl.getHost() == null || impl.getHost().isBlank()))) {
+            throw new IllegalStateException("Email isn't set up on the server yet. Share the invite link instead.");
         }
         try {
             MimeMessage message = mail.createMimeMessage();

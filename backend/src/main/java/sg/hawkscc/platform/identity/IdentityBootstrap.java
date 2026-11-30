@@ -23,7 +23,8 @@ final class IdentityBootstrap {
 
     /**
      * On a server: if no superuser exists yet and HAWKS_BOOTSTRAP_SUPERUSER_EMAIL is set, invite
-     * that person as the first superuser. They then invite everyone else from the app.
+     * that person as the first superuser, or, with HAWKS_BOOTSTRAP_SUPERUSER_PASSWORD also set,
+     * create them ready to sign in. They then invite everyone else from the app.
      */
     @Component
     @Order(2)
@@ -32,19 +33,22 @@ final class IdentityBootstrap {
         private final MemberService members;
         private final String email;
         private final String name;
+        private final String password;
 
         FirstSuperuser(MemberService members,
                        @Value("${hawks.identity.bootstrap-superuser.email:}") String email,
-                       @Value("${hawks.identity.bootstrap-superuser.name:Club support}") String name) {
+                       @Value("${hawks.identity.bootstrap-superuser.name:Club support}") String name,
+                       @Value("${hawks.identity.bootstrap-superuser.password:}") String password) {
             this.members = members;
             this.email = email;
             this.name = name;
+            this.password = password;
         }
 
         @Override
         public void run(ApplicationArguments args) {
             if (!email.isBlank()) {
-                members.bootstrapSuperuser(email, name);
+                members.bootstrapSuperuser(email, name, password);
             }
         }
     }

@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -29,14 +30,16 @@ public class MemberService {
     private final AuditLog audit;
     private final ClubContext club;
     private final TransactionTemplate tx;
+    private final PasswordEncoder passwordEncoder;
 
     public MemberService(IdentityRepository repo, IdentityMailer mailer, AuditLog audit, ClubContext club,
-                         TransactionTemplate tx) {
+                         TransactionTemplate tx, PasswordEncoder passwordEncoder) {
         this.repo = repo;
         this.mailer = mailer;
         this.audit = audit;
         this.club = club;
         this.tx = tx;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public record NewMember(String email, String displayName, String phone, Role role) {
@@ -86,7 +89,7 @@ public class MemberService {
         });
         log.info("Member {} invited by {}", id, actor.memberId());
         sendInvite(id, actor.displayName(), token);
-        return get(actor, id);
+        return get(actor, id).withInviteLink(mailer.inviteLink(token));
     }
 
     public MemberView resendInvite(CurrentMember actor, UUID id) {
@@ -104,7 +107,7 @@ public class MemberService {
             audit.record(club.clubId(), actor.memberId(), "member.invite_resent", "member", id, Map.of());
         });
         sendInvite(id, actor.displayName(), token);
-        return get(actor, id);
+        return get(actor, id).withInviteLink(mailer.inviteLink(token));
     }
 
     /**
@@ -183,14 +186,30 @@ public class MemberService {
 
     // ---------- bootstrap ----------
 
-    /** Creates and invites the first superuser on a new server. No-op if one already exists. */
-    void bootstrapSuperuser(String email, String displayName) {
+    /**
+     * Creates the first superuser on a new server; a no-op if one already exists. With a
+     * password they can sign in straight away (for a server without email set up yet);
+     * without one they get an invite email.
+     */
+    void bootstrapSuperuser(String email, String displayName, String password) {
         if (repo.anySuperuser(club.clubId())) {
             return;
         }
         String normalised = Tokens.normaliseEmail(email);
         if (repo.findMemberByEmail(club.clubId(), normalised).isPresent()) {
             log.warn("Bootstrap superuser {} already exists with another role; not changing it", normalised);
+            return;
+        }
+        if (password != null && !password.isBlank()) {
+            PasswordPolicy.check(password, normalised);
+            tx.executeWithoutResult(s -> {
+                UUID created = repo.insertMember(club.clubId(), normalised, displayName, null, Role.SUPERUSER,
+                        MemberStatus.ACTIVE, passwordEncoder.encode(password), null);
+                audit.record(club.clubId(), null, "member.bootstrap_superuser", "member", created,
+                        Map.of("email", normalised, "withPassword", "true"));
+            });
+            log.warn("Created the first superuser {} with the password from HAWKS_BOOTSTRAP_SUPERUSER_PASSWORD. "
+                    + "Sign in, change the password in the app, and remove that setting.", normalised);
             return;
         }
         String token = Tokens.newToken();
@@ -276,6 +295,7 @@ public class MemberService {
         });
         if (emailChanged) {
             sendInvite(m.id(), actor.displayName(), token);
+            return get(actor, m.id()).withInviteLink(mailer.inviteLink(token));
         }
         return emailAllowed ? get(actor, m.id()) : me(actor);
     }

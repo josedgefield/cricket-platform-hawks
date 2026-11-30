@@ -1,6 +1,6 @@
 # Production stack for one small VM (e.g. Oracle Cloud Always Free, Singapore region).
 # Usage on the server:  docker compose -f compose.prod.yaml --env-file .env up -d
-# See deploy/README.md. Not yet exercised on a real VM — treat as a reviewed draft.
+# See deploy/README.md. Not yet exercised on a real VM: treat it as a reviewed draft.
 services:
   app:
     image: ${HAWKS_IMAGE:-ghcr.io/josedgefield/cricket-platform-hawks/backend:latest}
@@ -11,10 +11,13 @@ services:
       DATABASE_USERNAME: hawks
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       HAWKS_STATS_SEED: ${HAWKS_STATS_SEED:-true}
-      HAWKS_APP_BASE_URL: ${HAWKS_APP_BASE_URL:?set HAWKS_APP_BASE_URL in .env}
-      HAWKS_CORS_ALLOWED_ORIGINS: ${HAWKS_CORS_ALLOWED_ORIGINS:-}
+      # The web app is served from the same address, so invite links point there.
+      HAWKS_APP_BASE_URL: https://${HAWKS_DOMAIN}
+      HAWKS_CORS_ALLOWED_ORIGINS: https://${HAWKS_DOMAIN}
+      HAWKS_DEMO_DATA: ${HAWKS_DEMO_DATA:-false}
       HAWKS_BOOTSTRAP_SUPERUSER_EMAIL: ${HAWKS_BOOTSTRAP_SUPERUSER_EMAIL:-}
       HAWKS_BOOTSTRAP_SUPERUSER_NAME: ${HAWKS_BOOTSTRAP_SUPERUSER_NAME:-Club support}
+      HAWKS_BOOTSTRAP_SUPERUSER_PASSWORD: ${HAWKS_BOOTSTRAP_SUPERUSER_PASSWORD:-}
       HAWKS_MAIL_FROM: ${HAWKS_MAIL_FROM:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
@@ -49,9 +52,13 @@ services:
       timeout: 5s
       retries: 10
 
-  # HTTPS with automatic Let's Encrypt certificates.
+  # HTTPS (automatic Let's Encrypt certificates), the web app, and the API behind /api.
   caddy:
-    image: caddy:2-alpine
+    build:
+      context: ./src/apps/mobile
+      args:
+        EXPO_PUBLIC_API_URL: https://${HAWKS_DOMAIN}
+    image: hawks-web:local
     restart: unless-stopped
     environment:
       HAWKS_DOMAIN: ${HAWKS_DOMAIN:?set HAWKS_DOMAIN in .env}
