@@ -11,7 +11,7 @@ class CalendarFormatTest {
     @Test
     void textIsEscapedForICalendar() {
         assertThat(CalendarService.escape("Kallang, Field 2; bring \\ kit\nReport early"))
-                .isEqualTo("Kallang\\, Field 2\; bring \\\\ kit\\nReport early");
+                .isEqualTo("Kallang\\, Field 2\\; bring \\\\ kit\\nReport early");
     }
 
     @Test
