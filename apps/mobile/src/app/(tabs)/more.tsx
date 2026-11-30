@@ -2,6 +2,9 @@ import { Link } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { CalendarCard } from '@/components/calendar';
+import { FeedbackForm } from '@/components/feedback';
+import { TwoFactorCard } from '@/components/two-factor';
 import { Body, Button, Card, Chip, Field, Notice, Screen, SectionTitle, useTheme } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { api } from '@/lib/api';
@@ -32,15 +35,23 @@ export default function MoreScreen() {
             <Text>Club finances →</Text>
           </Link>
         ) : null}
+        {canManageMembers(me.role) ? (
+          <Link href="/admin/feedback" style={[styles.link, { color: t.link }]}>
+            <Text>Feedback inbox →</Text>
+          </Link>
+        ) : null}
       </Card>
 
       <ProfileForm />
       <PasswordForm />
+      <TwoFactorCard />
+      <CalendarCard />
+
+      <FeedbackForm />
 
       <Card style={styles.card}>
         <SectionTitle>Coming later</SectionTitle>
-        <Body muted>• Club notices with replies and reactions</Body>
-        <Body muted>• Notification settings</Body>
+        <Body muted>• Push notifications and settings</Body>
         <Body muted>• Privacy and account deletion</Body>
       </Card>
 

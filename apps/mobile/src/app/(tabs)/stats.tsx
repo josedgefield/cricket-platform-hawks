@@ -1,3 +1,4 @@
+import { Link } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -16,6 +17,8 @@ import {
 import { Spacing } from '@/constants/theme';
 import { api, type PlayerStats, type SourceCode } from '@/lib/api';
 import { byDescNullsLast, coverageNote, num, rate, recoveredMark, relativeTime, type Rate } from '@/lib/format';
+import { useAuth } from '@/lib/auth';
+import { canManageMembers } from '@/lib/members';
 import { useAsync } from '@/lib/use-async';
 
 type SourceFilter = SourceCode | 'all';
@@ -24,6 +27,9 @@ type Category = 'batting' | 'bowling' | 'fielding';
 const SOURCE_LABEL: Record<SourceCode, string> = { sca: 'SCA', cricheroes: 'CricHeroes' };
 
 export default function StatsScreen() {
+  const t = useTheme();
+  const auth = useAuth();
+  const isAdmin = auth.status === 'signedIn' && canManageMembers(auth.member.role);
   const [source, setSource] = useState<SourceFilter>('all');
   const [category, setCategory] = useState<Category>('batting');
   const players = useAsync(() => api.players(source), [source]);
@@ -31,6 +37,11 @@ export default function StatsScreen() {
 
   return (
     <Screen title="Stats" subtitle="Hawks CC players across every source we import">
+      {isAdmin ? (
+        <Link href="/admin/stats" style={{ color: t.link, fontWeight: '700', fontSize: 15 }}>
+          <Text>Import stats →</Text>
+        </Link>
+      ) : null}
       <Segmented
         label="Source"
         value={source}

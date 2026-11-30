@@ -94,6 +94,7 @@ function Details({ member, onChange }: { member: Member; onChange: (m: Member) =
           <EditForm member={member} onChange={onChange} />
           {!isSelf ? <StatusActions member={member} onChange={onChange} /> : null}
           {canChangeRole ? <RoleForm member={member} onChange={onChange} /> : null}
+          {canChangeRole ? <ResetTwoFactor member={member} onChange={onChange} /> : null}
         </>
       )}
       <Text style={{ color: t.textSecondary, fontSize: 13 }}>
@@ -218,6 +219,43 @@ function StatusActions({ member, onChange }: { member: Member; onChange: (m: Mem
           <Button label="Deactivate" variant="outline" onPress={() => setConfirming(true)} />
         )}
       </View>
+    </Card>
+  );
+}
+
+/** Support only: for someone who lost their phone and recovery codes. */
+function ResetTwoFactor({ member, onChange }: { member: Member; onChange: (m: Member) => void }) {
+  const [confirming, setConfirming] = useState(false);
+  const [result, setResult] = useState<Result>(null);
+  const [busy, setBusy] = useState(false);
+
+  const reset = async () => {
+    setBusy(true);
+    setResult(null);
+    try {
+      onChange(await api.resetTwoFactor(member.id));
+      setResult({ tone: 'success', text: 'Two-step sign-in reset. They have been signed out and can set it up again.' });
+    } catch (e) {
+      setResult({ tone: 'error', text: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setBusy(false);
+      setConfirming(false);
+    }
+  };
+
+  return (
+    <Card style={styles.card}>
+      <SectionTitle>Two-step sign-in</SectionTitle>
+      <Body muted>If {member.displayName} lost their phone and their recovery codes, reset it. Check it's really them first.</Body>
+      {result ? <Notice tone={result.tone}>{result.text}</Notice> : null}
+      {confirming ? (
+        <View style={styles.actions}>
+          <Button label="Yes, reset it" variant="danger" busy={busy} onPress={reset} />
+          <Button label="Back" variant="outline" onPress={() => setConfirming(false)} />
+        </View>
+      ) : (
+        <Button label="Reset two-step sign-in" variant="outline" onPress={() => setConfirming(true)} />
+      )}
     </Card>
   );
 }

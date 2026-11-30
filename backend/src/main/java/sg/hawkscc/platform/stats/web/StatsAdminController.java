@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import sg.hawkscc.platform.stats.ImportPreview;
 import sg.hawkscc.platform.stats.ImportResult;
 import sg.hawkscc.platform.stats.PlayerLinkService;
 import sg.hawkscc.platform.stats.StatsImportService;
@@ -82,6 +83,13 @@ class StatsAdminController {
      * @param origin     where it came from, e.g. the downloaded file name
      * @param capturedOn when the source page was captured
      */
+    /** Reads the table and says what importing it would do. Saves nothing. */
+    @PostMapping(path = "/competitions/{competitionId}/imports/{kind}/preview",
+            consumes = {"text/csv", MediaType.TEXT_PLAIN_VALUE})
+    ImportPreview preview(@PathVariable UUID competitionId, @PathVariable String kind, @RequestBody String content) {
+        return imports.preview(competitionId, StatKind.fromCode(kind), content);
+    }
+
     @PostMapping(path = "/competitions/{competitionId}/imports/{kind}",
             consumes = {"text/csv", MediaType.TEXT_PLAIN_VALUE})
     ImportResult importTable(@PathVariable UUID competitionId, @PathVariable String kind,

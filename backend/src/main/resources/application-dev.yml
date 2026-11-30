@@ -27,6 +27,9 @@ hawks:
     # (design/prototype, served with python -m http.server 8000).
     allowed-origins: http://localhost:8081,http://127.0.0.1:8081,http://localhost:8000,http://127.0.0.1:8000
   identity:
+    # Local only. Two-step sign-in can be tried from More, but isn't required here.
+    require-two-factor-for-admins: false
+    secret-key: ZGV2LW9ubHkta2V5LWRvLW5vdC11c2UtaW4tcHJvZCE=
     # Local-only superuser, created on first run so you can sign in straight away
     # (in the app, or in Swagger UI via POST /api/auth/sign-in, then "Authorize" with the token).
     dev-superuser:

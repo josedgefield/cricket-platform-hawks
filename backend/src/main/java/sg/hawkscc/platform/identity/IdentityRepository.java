@@ -132,7 +132,7 @@ class IdentityRepository {
     // ---------- email tokens ----------
 
     enum Purpose {
-        INVITE("invite"), PASSWORD_RESET("password_reset");
+        INVITE("invite"), PASSWORD_RESET("password_reset"), MFA("mfa");
 
         final String code;
 
@@ -179,16 +179,16 @@ class IdentityRepository {
     // ---------- sessions ----------
 
     record SessionRow(UUID sessionId, UUID memberId, UUID clubId, Role role, String email, String displayName,
-                      boolean stale) {
+                      boolean stale, boolean mfaVerified) {
     }
 
-    UUID insertSession(UUID memberId, String tokenHash, String userAgent, Duration ttl) {
+    UUID insertSession(UUID memberId, String tokenHash, String userAgent, Duration ttl, boolean mfaVerified) {
         return jdbc.sql("""
-                        insert into sessions (member_id, token_hash, user_agent, expires_at)
-                        values (:member, :hash, :agent, now() + cast(:secs as double precision) * interval '1 second')
+                        insert into sessions (member_id, token_hash, user_agent, expires_at, mfa_verified)
+                        values (:member, :hash, :agent, now() + cast(:secs as double precision) * interval '1 second', :mfa)
                         returning id""")
                 .param("member", memberId).param("hash", tokenHash).param("agent", userAgent)
-                .param("secs", ttl.toSeconds())
+                .param("secs", ttl.toSeconds()).param("mfa", mfaVerified)
                 .query(UUID.class).single();
     }
 
@@ -196,14 +196,15 @@ class IdentityRepository {
     Optional<SessionRow> findLiveSession(String tokenHash) {
         return jdbc.sql("""
                         select s.id, s.member_id, m.club_id, m.role, m.email, m.display_name,
-                               s.last_used_at < now() - interval '1 hour' as stale
+                               s.last_used_at < now() - interval '1 hour' as stale, s.mfa_verified
                         from sessions s join members m on m.id = s.member_id
                         where s.token_hash = :hash and s.revoked_at is null and s.expires_at > now()
                           and m.status = 'active'""")
                 .param("hash", tokenHash)
                 .query((rs, n) -> new SessionRow(rs.getObject("id", UUID.class), rs.getObject("member_id", UUID.class),
                         rs.getObject("club_id", UUID.class), Role.valueOf(rs.getString("role").toUpperCase()),
-                        rs.getString("email"), rs.getString("display_name"), rs.getBoolean("stale")))
+                        rs.getString("email"), rs.getString("display_name"), rs.getBoolean("stale"),
+                        rs.getBoolean("mfa_verified")))
                 .optional();
     }
 
@@ -232,5 +233,77 @@ class IdentityRepository {
     private static Instant instant(ResultSet rs, String column) throws SQLException {
         Timestamp t = rs.getTimestamp(column);
         return t == null ? null : t.toInstant();
+    }
+
+    // ---------- two-step sign-in ----------
+
+    record TwoFactorRow(String secret, String pendingSecret, boolean enabled, Long lastStep) {
+    }
+
+    TwoFactorRow twoFactor(UUID memberId) {
+        return jdbc.sql("""
+                        select totp_secret, totp_pending_secret, totp_enabled_at is not null as enabled, totp_last_step
+                        from members where id = :id""")
+                .param("id", memberId)
+                .query((rs, n) -> new TwoFactorRow(rs.getString("totp_secret"), rs.getString("totp_pending_secret"),
+                        rs.getBoolean("enabled"), rs.getObject("totp_last_step", Long.class)))
+                .single();
+    }
+
+    void setPendingSecret(UUID memberId, String sealed) {
+        jdbc.sql("update members set totp_pending_secret = :secret where id = :id")
+                .param("id", memberId).param("secret", sealed).update();
+    }
+
+    void enableTwoFactor(UUID memberId, String sealed, long step) {
+        jdbc.sql("""
+                        update members set totp_secret = :secret, totp_pending_secret = null, totp_enabled_at = now(),
+                               totp_last_step = :step, updated_at = now()
+                        where id = :id""")
+                .param("id", memberId).param("secret", sealed).param("step", step).update();
+    }
+
+    void disableTwoFactor(UUID memberId) {
+        jdbc.sql("""
+                        update members set totp_secret = null, totp_pending_secret = null, totp_enabled_at = null,
+                               totp_last_step = null, updated_at = now()
+                        where id = :id""")
+                .param("id", memberId).update();
+        jdbc.sql("update recovery_codes set used_at = now() where member_id = :id and used_at is null")
+                .param("id", memberId).update();
+    }
+
+    /** Records a used step, only if it is newer than the last: false means the code was already used. */
+    boolean useStep(UUID memberId, long step) {
+        return jdbc.sql("""
+                        update members set totp_last_step = :step
+                        where id = :id and (totp_last_step is null or totp_last_step < :step)""")
+                .param("id", memberId).param("step", step).update() == 1;
+    }
+
+    void replaceRecoveryCodes(UUID memberId, List<String> hashes) {
+        jdbc.sql("update recovery_codes set used_at = now() where member_id = :id and used_at is null")
+                .param("id", memberId).update();
+        for (String hash : hashes) {
+            jdbc.sql("insert into recovery_codes (member_id, code_hash) values (:id, :hash)")
+                    .param("id", memberId).param("hash", hash).update();
+        }
+    }
+
+    /** Uses a recovery code: true if it existed and hadn't been used. */
+    boolean useRecoveryCode(UUID memberId, String hash) {
+        return jdbc.sql("""
+                        update recovery_codes set used_at = now()
+                        where member_id = :id and code_hash = :hash and used_at is null""")
+                .param("id", memberId).param("hash", hash).update() == 1;
+    }
+
+    int recoveryCodesLeft(UUID memberId) {
+        return jdbc.sql("select count(*) from recovery_codes where member_id = :id and used_at is null")
+                .param("id", memberId).query(Integer.class).single();
+    }
+
+    void markSessionVerified(UUID sessionId) {
+        jdbc.sql("update sessions set mfa_verified = true where id = :id").param("id", sessionId).update();
     }
 }

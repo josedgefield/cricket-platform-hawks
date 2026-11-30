@@ -104,7 +104,17 @@ export type Member = {
   inviteLink?: string | null;
 };
 
-export type SignedIn = { token: string; member: Member };
+/**
+ * Either a session (token and member), or, for a member with two-step sign-in on, a short-lived
+ * ticket to send back with the code from their authenticator app.
+ */
+export type SignedIn =
+  | { token: string; member: Member; twoFactorTicket: null }
+  | { token: null; member: null; twoFactorTicket: string };
+
+export type CalendarFeed = { active: boolean; url: string | null };
+
+export type TwoFactorStatus = { enabled: boolean; required: boolean; adminLocked: boolean; recoveryCodesLeft: number };
 export type Invitation = { email: string; displayName: string; clubName: string };
 
 // ---- Finance (backend finance module). Amounts are whole cents. ----
@@ -183,6 +193,40 @@ export type FinanceOverview = {
   collectedCents: number;
   members: MemberBalance[];
 };
+
+export type FeedbackItem = {
+  id: string;
+  category: 'app' | 'club' | 'other';
+  body: string;
+  status: 'new' | 'read' | 'done';
+  /** Null when sent anonymously. */
+  from: string | null;
+  createdAt: string;
+};
+
+// ---- Stats admin (backend stats module) ----
+
+export type StatsKind = 'batting' | 'bowling' | 'fielding' | 'standings';
+
+export type ImportPreview = {
+  unchanged: boolean;
+  rowCount: number;
+  rows: { name: string; known: boolean; figures: Record<string, string | number | null> }[];
+  newPlayers: string[];
+  warnings: string[];
+  errors: string[];
+};
+
+export type ImportResult = {
+  status: 'IMPORTED' | 'UNCHANGED';
+  kind: string;
+  rowsApplied: number;
+  playersCreated: number;
+  newPlayers: string[];
+  warnings: string[];
+};
+
+export type LinkResult = { playerId: string; player: string; source: SourceCode; sourceName: string; outcome: 'LINKED' | 'UNCHANGED'; rowsMoved: number };
 
 // ---- Notices (backend comms module) ----
 
@@ -298,17 +342,23 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
   onUnauthorized = handler;
 }
 
-async function request<T>(method: string, path: string, body?: unknown, accept = 'application/json'): Promise<T> {
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  text?: boolean,
+  accept = 'application/json',
+): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   const headers: Record<string, string> = { Accept: accept };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (body !== undefined) headers['Content-Type'] = text ? 'text/csv; charset=utf-8' : 'application/json';
   if (authToken) headers.Authorization = `Bearer ${authToken}`;
   try {
     const res = await fetch(API_URL + path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : text ? String(body) : JSON.stringify(body),
       signal: controller.signal,
     });
     if (!res.ok) {
@@ -351,6 +401,15 @@ export const api = {
 
   signIn: (email: string, password: string) => request<SignedIn>('POST', '/api/auth/sign-in', { email, password }),
   signOut: () => request<void>('POST', '/api/auth/sign-out'),
+  completeSignIn: (ticket: string, code: string) => request<SignedIn>('POST', '/api/auth/sign-in/two-factor', { ticket, code }),
+  calendar: () => get<CalendarFeed>('/api/me/calendar'),
+  createCalendar: () => request<CalendarFeed>('POST', '/api/me/calendar'),
+  turnOffCalendar: () => request<void>('DELETE', '/api/me/calendar'),
+  twoFactor: () => get<TwoFactorStatus>('/api/me/two-factor'),
+  setUpTwoFactor: () => request<{ secret: string; uri: string }>('POST', '/api/me/two-factor/setup'),
+  enableTwoFactor: (code: string) => request<{ codes: string[] }>('POST', '/api/me/two-factor/enable', { code }),
+  disableTwoFactor: (code: string) => request<void>('POST', '/api/me/two-factor/disable', { code }),
+  resetTwoFactor: (id: string) => request<Member>('POST', `/api/admin/members/${enc(id)}/reset-two-factor`),
   invitation: (token: string) => get<Invitation>(`/api/auth/invitations/${enc(token)}`),
   acceptInvite: (token: string, password: string) =>
     request<SignedIn>('POST', `/api/auth/invitations/${enc(token)}/accept`, { password }),
@@ -409,7 +468,24 @@ export const api = {
 
   /** A finance report as CSV text: 'balances' or 'ledger'. */
   financeReport: (report: 'balances' | 'ledger') =>
-    request<string>('GET', `/api/admin/finance/reports/${report}.csv`, undefined, 'text/csv'),
+    request<string>('GET', `/api/admin/finance/reports/${report}.csv`, undefined, false, 'text/csv'),
+  sendFeedback: (f: { category: 'app' | 'club' | 'other'; body: string; anonymous: boolean }) =>
+    request<void>('POST', '/api/feedback', f),
+  feedback: (status?: 'new' | 'read' | 'done') => get<FeedbackItem[]>(`/api/admin/feedback${status ? `?status=${status}` : ''}`),
+  setFeedbackStatus: (id: string, status: 'new' | 'read' | 'done') =>
+    request<void>('PUT', `/api/admin/feedback/${enc(id)}/status`, { status }),
+  createCompetition: (c: { source: SourceCode; name: string; season?: string }) =>
+    request<{ id: string }>('POST', '/api/admin/stats/competitions', c),
+  previewImport: (competitionId: string, kind: StatsKind, content: string) =>
+    request<ImportPreview>('POST', `/api/admin/stats/competitions/${enc(competitionId)}/imports/${kind}/preview`, content, true),
+  importTable: (competitionId: string, kind: StatsKind, content: string, options: { group?: string; origin?: string }) => {
+    const params = new URLSearchParams({ capturedOn: new Date().toISOString().slice(0, 10) });
+    if (options.group) params.set('group', options.group);
+    if (options.origin) params.set('origin', options.origin);
+    return request<ImportResult>('POST', `/api/admin/stats/competitions/${enc(competitionId)}/imports/${kind}?${params}`, content, true);
+  },
+  linkPlayer: (player: string, source: SourceCode, sourceName: string) =>
+    request<LinkResult>('POST', '/api/admin/stats/player-links', { player, source, sourceName }),
 
   myStatement: () => get<Statement>('/api/me/statement'),
   financeOverview: () => get<FinanceOverview>('/api/admin/finance/overview'),
