@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import {
   byDescNullsLast,
   coverageNote,
+  dayDate,
   initials,
   isIsoDate,
+  isTime,
   money,
   num,
   parseCents,
@@ -98,4 +100,13 @@ test('dates', () => {
   assert.equal(isIsoDate('2026-02-28'), true);
   assert.equal(isIsoDate('2026-02-30'), false);
   assert.equal(isIsoDate('28/02/2026'), false);
+});
+
+test('fixture dates and times', () => {
+  assert.equal(dayDate('2026-12-05'), 'Sat 5 Dec 2026');
+  assert.equal(dayDate(null), '—');
+  assert.equal(isTime('09:30'), true);
+  assert.equal(isTime('23:59'), true);
+  assert.equal(isTime('24:00'), false);
+  assert.equal(isTime('9:30'), false);
 });
