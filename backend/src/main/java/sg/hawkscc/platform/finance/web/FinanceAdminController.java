@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import sg.hawkscc.platform.finance.FinanceReports;
 import sg.hawkscc.platform.finance.FinanceService;
+import sg.hawkscc.platform.finance.ReminderService;
 import sg.hawkscc.platform.finance.FinanceViews;
 import sg.hawkscc.platform.finance.domain.LedgerRows.AdjustmentKind;
 import sg.hawkscc.platform.identity.CurrentMember;
@@ -38,10 +39,29 @@ class FinanceAdminController {
 
     private final FinanceService finance;
     private final FinanceReports reports;
+    private final ReminderService reminders;
 
-    FinanceAdminController(FinanceService finance, FinanceReports reports) {
+    FinanceAdminController(FinanceService finance, FinanceReports reports, ReminderService reminders) {
         this.finance = finance;
         this.reports = reports;
+        this.reminders = reminders;
+    }
+
+    record Remind(List<UUID> memberIds) {
+    }
+
+    /**
+     * Reminds members who owe (all of them when {@code memberIds} is empty) by email and push.
+     * Anyone reminded in the last 7 days is skipped, so pressing it twice is harmless.
+     */
+    @PostMapping("/reminders")
+    ReminderService.Result remind(@AuthenticationPrincipal CurrentMember me, @RequestBody(required = false) Remind body) {
+        return reminders.remind(me, body == null ? null : body.memberIds());
+    }
+
+    @GetMapping("/reminders")
+    List<ReminderService.Reminder> recentReminders() {
+        return reminders.recent();
     }
 
     record Charges(List<UUID> memberIds, Boolean everyone, @NotBlank @Size(max = 140) String description,
