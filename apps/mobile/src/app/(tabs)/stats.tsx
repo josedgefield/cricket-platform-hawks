@@ -16,7 +16,7 @@ import {
 } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { api, type PlayerStats, type SourceCode } from '@/lib/api';
-import { byDescNullsLast, coverageNote, num, rate, recoveredMark, relativeTime, type Rate } from '@/lib/format';
+import { byDescNullsLast, correctedMark, coverageNote, num, rate, recoveredMark, relativeTime, type Rate } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
 import { canManageMembers } from '@/lib/members';
 import { useAsync } from '@/lib/use-async';
@@ -76,7 +76,8 @@ export default function StatsScreen() {
         "All sources" adds each player's counts together (runs, balls, wickets…) and recalculates averages and
         strike rates from the totals. "—" means a source didn't publish that figure; we never estimate it. "†"
         marks a rate exactly as the source published it. "‡" marks a count worked out exactly from a published
-        rate (only one whole number fits), or a rate calculated from such a count. A note such as "SCA only" means
+        rate (only one whole number fits), or a rate calculated from such a count. "*" marks a figure the club's stats
+        admin corrected. A note such as "SCA only" means
         the other sources don't list the player in that category.
       </Body>
 
@@ -127,29 +128,30 @@ function PlayerList({ players, category, source }: { players: PlayerStats[]; cat
 function PlayerRow({ rank, player, category }: { rank: number; player: PlayerStats; category: Category }) {
   const t = useTheme();
   const rec = (...fields: string[]) => fields.some((f) => player.recovered?.includes(f));
+  const c = (text: string, field: string) => correctedMark(text, player.corrected?.includes(field) ?? false);
   // A calculated rate inherits ‡ from a recovered input; a published one (†) doesn't need it.
   const derived = (r: Rate | undefined, ...inputs: string[]) => recoveredMark(rate(r), !r?.reported && rec(...inputs));
   const note = coverageNote(player.sources, player.coverage?.[category], (s) => SOURCE_LABEL[s as SourceCode] ?? s);
   const cells: [string, string][] =
     category === 'batting'
       ? [
-          ['Runs', num(player.batting?.runs)],
-          ['Inns', num(player.batting?.inns)],
+          ['Runs', c(num(player.batting?.runs), 'batting.runs')],
+          ['Inns', c(num(player.batting?.inns), 'batting.inns')],
           ['Avg', derived(player.batting?.average, 'batting.notOuts')],
           ['SR', derived(player.batting?.strikeRate, 'batting.balls')],
         ]
       : category === 'bowling'
         ? [
-            ['Wkts', num(player.bowling?.wickets)],
-            ['Inns', num(player.bowling?.inns)],
+            ['Wkts', c(num(player.bowling?.wickets), 'bowling.wickets')],
+            ['Inns', c(num(player.bowling?.inns), 'bowling.inns')],
             ['Econ', derived(player.bowling?.economy, 'bowling.runs', 'bowling.balls')],
             ['Avg', derived(player.bowling?.average, 'bowling.runs')],
           ]
         : [
-            ['Dis', num(player.fielding?.dismissals)],
-            ['Ct', num(player.fielding?.catches)],
-            ['St', num(player.fielding?.stumpings)],
-            ['RO', num(player.fielding?.runOuts)],
+            ['Dis', c(num(player.fielding?.dismissals), 'fielding.dismissals')],
+            ['Ct', c(num(player.fielding?.catches), 'fielding.catches')],
+            ['St', c(num(player.fielding?.stumpings), 'fielding.stumpings')],
+            ['RO', c(num(player.fielding?.runOuts), 'fielding.runOuts')],
           ];
   return (
     <Pressable

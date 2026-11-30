@@ -198,6 +198,58 @@ class StatsApiIntegrationTest {
         assertThat(all).extracting(StatsViews.PlayerStats::name).doesNotHaveDuplicates();
     }
 
+    private java.util.List<Object> post(String path, Object body) {
+        return http.post().uri(path).headers(h -> h.setBearerAuth(adminToken))
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON).body(body)
+                .exchange((req, res) -> java.util.List.of(res.getStatusCode().value(),
+                        res.getStatusCode().value() < 300 ? res.bodyTo(StatsViews.Correction.class) : "error"));
+    }
+
+    @Test
+    void correctionsChangeTheFiguresWithoutTouchingTheImportAndCanBeWithdrawn() {
+        UUID sca = competition("SCA Club League 2025 - Division 3");
+        var before = named(players("sca", sca), "Shashank Patwal");
+        assertThat(before.batting().runs()).isEqualTo(225);
+        assertThat(before.corrected()).isEmpty();
+
+        // Rates can't be corrected directly, and a reason is required.
+        assertThat(post("/api/admin/stats/corrections", java.util.Map.of("playerId", before.playerId(), "competitionId", sca,
+                "field", "batting.average", "value", 30, "reason", "x")).getFirst()).isEqualTo(400);
+        assertThat(post("/api/admin/stats/corrections", java.util.Map.of("playerId", before.playerId(), "competitionId", sca,
+                "field", "batting.runs", "value", 230, "reason", " ")).getFirst()).isEqualTo(400);
+
+        var made = post("/api/admin/stats/corrections", java.util.Map.of("playerId", before.playerId(), "competitionId", sca,
+                "field", "batting.runs", "value", 230, "reason", "Scorebook shows 230"));
+        assertThat(made.getFirst()).isEqualTo(201);
+        StatsViews.Correction correction = (StatsViews.Correction) made.get(1);
+        assertThat(correction.field()).isEqualTo("batting.runs");
+        assertThat(correction.live()).isTrue();
+
+        var after = named(players("sca", sca), "Shashank Patwal");
+        assertThat(after.batting().runs()).isEqualTo(230);
+        assertThat(after.corrected()).containsExactly("batting.runs");
+        assertThat(after.batting().strikeRate().reported()).isFalse();
+        // All sources: 230 + 81.
+        assertThat(named(players("all", null), "Shashank Patwal").batting().runs()).isEqualTo(311);
+        // The import itself is unchanged.
+        assertThat(jdbc.sql("select bat_runs from player_competition_stats where player_id = :p and competition_id = :c")
+                .param("p", before.playerId()).param("c", sca).query(Integer.class).single()).isEqualTo(225);
+
+        int withdrawn = http.post().uri("/api/admin/stats/corrections/" + correction.id() + "/withdraw")
+                .headers(h -> h.setBearerAuth(adminToken)).exchange((req, res) -> res.getStatusCode().value());
+        assertThat(withdrawn).isEqualTo(200);
+        assertThat(named(players("sca", sca), "Shashank Patwal").batting().runs()).isEqualTo(225);
+        java.util.List<StatsViews.Correction> history = http.get().uri("/api/admin/stats/corrections?playerId=" + before.playerId())
+                .headers(h -> h.setBearerAuth(adminToken)).retrieve().body(new ParameterizedTypeReference<>() {
+                });
+        assertThat(history).anySatisfy(c -> {
+            assertThat(c.id()).isEqualTo(correction.id());
+            assertThat(c.live()).isFalse();
+        });
+        int anonymous = http.get().uri("/api/admin/stats/corrections").exchange((req, res) -> res.getStatusCode().value());
+        assertThat(anonymous).isEqualTo(401);
+    }
+
     @Test
     void aPlayerProfileAddsUpAndSplitsByCompetition() {
         var shashank = named(players("all", null), "Shashank Patwal");

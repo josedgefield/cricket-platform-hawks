@@ -14,12 +14,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import sg.hawkscc.platform.stats.CorrectionService;
+import sg.hawkscc.platform.stats.StatsViews;
 import sg.hawkscc.platform.stats.ImportPreview;
 import sg.hawkscc.platform.stats.ImportResult;
 import sg.hawkscc.platform.stats.PlayerLinkService;
@@ -34,10 +37,36 @@ class StatsAdminController {
 
     private final StatsImportService imports;
     private final PlayerLinkService links;
+    private final CorrectionService corrections;
 
-    StatsAdminController(StatsImportService imports, PlayerLinkService links) {
+    StatsAdminController(StatsImportService imports, PlayerLinkService links, CorrectionService corrections) {
         this.imports = imports;
         this.links = links;
+        this.corrections = corrections;
+    }
+
+    record NewCorrection(UUID playerId, UUID competitionId, String field, Integer value, String reason) {
+    }
+
+    /**
+     * Corrects one imported figure, e.g. {"field": "batting.runs", "value": 230, "reason": "Scorebook, 3 May"}.
+     * A newer correction of the same figure replaces the older one; the import itself never changes.
+     */
+    @PostMapping("/corrections")
+    @ResponseStatus(HttpStatus.CREATED)
+    StatsViews.Correction correct(@RequestBody NewCorrection body, Principal principal) {
+        return corrections.correct(principal.getName(), body.playerId(), body.competitionId(), body.field(), body.value(),
+                body.reason());
+    }
+
+    @GetMapping("/corrections")
+    List<StatsViews.Correction> corrections(@RequestParam(required = false) UUID playerId) {
+        return corrections.history(playerId);
+    }
+
+    @PostMapping("/corrections/{id}/withdraw")
+    StatsViews.Correction withdraw(@PathVariable UUID id, Principal principal) {
+        return corrections.withdraw(principal.getName(), id);
     }
 
     record NewLink(@NotBlank @Size(max = 120) String player, @NotBlank String source,

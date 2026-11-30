@@ -55,6 +55,21 @@ export type PlayerStats = {
   recovered: string[];
   /** Which sources each category total adds up (a source may not list the player in every category). */
   coverage: { batting: SourceCode[]; bowling: SourceCode[]; fielding: SourceCode[] };
+  /** Figures that include a correction by the club's stats admin, named like `recovered`. */
+  corrected: string[];
+};
+
+export type StatCorrection = {
+  id: string;
+  playerId: string;
+  player: string;
+  competitionId: string;
+  competition: string;
+  field: string;
+  value: number;
+  reason: string;
+  createdAt: string;
+  live: boolean;
 };
 
 export type SourceStatus = {
@@ -119,10 +134,22 @@ export type SignedIn =
   | { token: string; member: Member; twoFactorTicket: null }
   | { token: null; member: null; twoFactorTicket: string };
 
+export type PrivacyRequest = {
+  id: string;
+  memberId: string;
+  memberName: string;
+  reason: string | null;
+  status: 'open' | 'completed' | 'declined';
+  note: string | null;
+  createdAt: string;
+  handledAt: string | null;
+};
+
 export type NotificationSettings = {
   devices: number;
   topics: { topic: 'notices' | 'team' | 'fixture_changes'; label: string; enabled: boolean }[];
 };
+
 export type CalendarFeed = { active: boolean; url: string | null };
 
 export type MembershipType = 'full' | 'student' | 'social' | 'guest';
@@ -434,12 +461,25 @@ export const api = {
   players: (source: SourceCode | 'all') => get<PlayerStats[]>(`/api/stats/players?source=${source}`),
   player: (id: string) => get<PlayerProfile>(`/api/stats/players/${enc(id)}`),
   sources: () => get<SourceStatus[]>('/api/stats/sources'),
+  statCorrections: (playerId: string) => get<StatCorrection[]>(`/api/admin/stats/corrections?playerId=${enc(playerId)}`),
+  correctStat: (c: { playerId: string; competitionId: string; field: string; value: number; reason: string }) =>
+    request<StatCorrection>('POST', '/api/admin/stats/corrections', c),
+  withdrawCorrection: (id: string) => request<StatCorrection>('POST', `/api/admin/stats/corrections/${enc(id)}/withdraw`),
   competitions: () => get<Competition[]>('/api/stats/competitions'),
   standings: (competitionId: string) => get<Standing[]>(`/api/stats/competitions/${competitionId}/standings`),
 
   signIn: (email: string, password: string) => request<SignedIn>('POST', '/api/auth/sign-in', { email, password }),
   signOut: () => request<void>('POST', '/api/auth/sign-out'),
   completeSignIn: (ticket: string, code: string) => request<SignedIn>('POST', '/api/auth/sign-in/two-factor', { ticket, code }),
+  myData: () => get<Record<string, unknown>>('/api/me/data'),
+  myPrivacyRequests: () => get<PrivacyRequest[]>('/api/me/privacy-requests'),
+  requestErasure: (reason: string) => request<PrivacyRequest>('POST', '/api/me/privacy-requests', { reason }),
+  privacyRequests: (status?: PrivacyRequest['status']) =>
+    get<PrivacyRequest[]>(`/api/admin/privacy-requests${status ? `?status=${status}` : ''}`),
+  completePrivacyRequest: (id: string, note: string) =>
+    request<PrivacyRequest>('POST', `/api/admin/privacy-requests/${enc(id)}/complete`, { note }),
+  declinePrivacyRequest: (id: string, note: string) =>
+    request<PrivacyRequest>('POST', `/api/admin/privacy-requests/${enc(id)}/decline`, { note }),
   registerDevice: (token: string, platform: 'ios' | 'android') =>
     request<void>('POST', '/api/me/devices', { token, platform }),
   unregisterDevice: (token: string) => request<void>('DELETE', '/api/me/devices', { token }),
