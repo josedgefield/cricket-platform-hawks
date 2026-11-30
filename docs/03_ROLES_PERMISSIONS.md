@@ -17,7 +17,12 @@ A member has exactly one role, stored on `members.role`. The earlier six-role de
 - **Sign-in:** email + password, at least 8 characters. Well-known passwords and ones built from the email are refused.
 - **Forgotten password:** an emailed link, single use, valid 1 hour. Using it signs out every other device.
 - **Sessions:** a revocable token per device. A session ends after 60 days without use for players and 14 days for admins and superusers. It also ends at once on sign-out, password change or reset, role change, or deactivation.
-- **2FA:** authenticator-app (TOTP) for admins and superusers, required **before the finance module goes live**. Not built yet.
+- **Two-step sign-in (built 2026-11-30):** an authenticator app (TOTP, 6-digit codes) as well as the password.
+  - **Required for admins and superusers** (`HAWKS_REQUIRE_2FA`, on by default on servers). Until they set it up, their session can only do what a player can; admin screens say how to set it up.
+  - **Optional for players,** on the More tab.
+  - **Recovery:** 8 one-time recovery codes are shown once, when it is turned on. A superuser can reset someone who lost their phone and codes; that signs them out everywhere.
+  - Authenticator secrets are encrypted with the server key (`HAWKS_SECRET_KEY`). Each code works once. 5 wrong codes pause checks for 15 minutes.
+  - A password reset email alone doesn't get past it: after a reset, the code is still asked for.
 - **Brute force:** 5 wrong passwords lock that email for 15 minutes. This happens whether or not the account exists, so the lock reveals nothing about who is a member.
 - **"Delete" = deactivate.** The member can't sign in, and their finance and stats history stays linked. It is reversible. Erasing personal data (PDPA) will be a separate, audited action.
 

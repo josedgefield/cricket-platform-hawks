@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-import { api, ApiError, type Member, type SignedIn, setAuthToken, setUnauthorizedHandler } from '@/lib/api';
+import { api, ApiError, type Member, setAuthToken, setUnauthorizedHandler } from '@/lib/api';
 import { clearSession, loadSession, saveSession } from '@/lib/token-store';
 
 type Stored = { token: string; member: Member };
@@ -11,9 +11,12 @@ export type AuthState =
   | { status: 'signedIn'; token: string; member: Member };
 
 type AuthContextValue = AuthState & {
-  signIn: (email: string, password: string) => Promise<void>;
+  /** Signs in, or returns a ticket when the member must also enter a code from their app. */
+  signIn: (email: string, password: string) => Promise<{ twoFactorTicket: string } | null>;
+  /** The second step: the ticket from signIn plus the 6-digit code (or a recovery code). */
+  completeTwoFactor: (ticket: string, code: string) => Promise<void>;
   /** For flows that already returned a session (accepting an invite, resetting a password). */
-  completeSignIn: (result: SignedIn) => Promise<void>;
+  completeSignIn: (result: { token: string; member: Member }) => Promise<void>;
   signOut: () => Promise<void>;
   /** Re-reads the member after they change their profile. */
   setMember: (member: Member) => void;
@@ -77,7 +80,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ...state,
       signIn: async (email, password) => {
         const result = await api.signIn(email.trim(), password);
+        if (result.token === null) {
+          return { twoFactorTicket: result.twoFactorTicket };
+        }
         await remember(result);
+        return null;
+      },
+      completeTwoFactor: async (ticket, code) => {
+        const result = await api.completeSignIn(ticket, code.trim());
+        if (result.token !== null) {
+          await remember(result);
+        }
       },
       completeSignIn: remember,
       signOut: async () => {
