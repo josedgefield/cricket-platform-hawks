@@ -34,7 +34,7 @@ clubs ─┬─ members ── profiles (auth.users)
 | `clubs` | name, short_name, slug, timezone (`Asia/Singapore`), currency, settings jsonb (PayNow proxy, branding) |
 | `members` | full_name, display_name, email (unique per club), mobile (nullable), date_of_birth (nullable — see open questions), playing_role, batting_style, bowling_style, photo_path, status |
 | `profiles` | `user_id` (auth.users) ↔ `member_id`; one auth user per member per club |
-| `memberships` | member_id, season_id, type (full, student, social, guest), status, joined_at, left_at |
+| `memberships` | member_id, season_id, type (full, student, social, guest), status, joined_at, left_at | **Built (V15):** `club_seasons` (label, starts_on, ends_on; no overlaps) and `memberships` (season_id, member_id, type, status active/inactive/guest/alumni, note). Club seasons are separate from competition seasons |
 | `role_assignments` | member_id, role, team_id (nullable), granted_by, approved_by, granted_at, revoked_at |
 | `consents` | member_id, purpose (privacy_notice, photos_public, marketing), version, granted_at, withdrawn_at |
 
