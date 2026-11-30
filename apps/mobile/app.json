@@ -17,6 +17,14 @@
       "output": "single",
       "bundler": "metro"
     },
-    "plugins": ["expo-router"]
+    "plugins": [
+      "expo-router",
+      [
+        "expo-notifications",
+        {
+          "color": "#0B1F3A"
+        }
+      ]
+    ]
   }
 }

@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { CalendarCard } from '@/components/calendar';
 import { FeedbackForm } from '@/components/feedback';
+import { NotificationsCard } from '@/components/notifications';
 import { TwoFactorCard } from '@/components/two-factor';
 import { Body, Button, Card, Chip, Field, Notice, Screen, SectionTitle, useTheme } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -44,6 +45,7 @@ export default function MoreScreen() {
 
       <ProfileForm />
       <PasswordForm />
+      <NotificationsCard />
       <TwoFactorCard />
       <CalendarCard />
 
@@ -51,7 +53,6 @@ export default function MoreScreen() {
 
       <Card style={styles.card}>
         <SectionTitle>Coming later</SectionTitle>
-        <Body muted>• Push notifications and settings</Body>
         <Body muted>• Privacy and account deletion</Body>
       </Card>
 

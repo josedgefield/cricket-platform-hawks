@@ -9,6 +9,9 @@ hawks:
       name: Test Support
   mail:
     transport: outbox
+  push:
+    transport: outbox
+    in-background: false
   comms:
     # Send notice emails before answering, so tests can check them.
     email-in-background: false
