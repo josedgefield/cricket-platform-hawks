@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { AdminOnly, BackLink } from '@/components/admin';
 import { BalanceCard, History, OpenCharges } from '@/components/finance';
 import { AdjustAction, ChargeForm, PaymentForm } from '@/components/finance-forms';
+import { RemindMember } from '@/components/reminders';
 import { Body, Card, Chip, ErrorState, Loading, Notice, Screen, SectionTitle, useTheme } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { api, type PaymentLine, type Statement } from '@/lib/api';
@@ -43,6 +44,7 @@ function MemberFinance() {
       {statement ? (
         <>
           <BalanceCard statement={statement} who="member" />
+          {statement.owedCents > 0 ? <RemindMember memberId={statement.memberId} /> : null}
           {saved ? <Notice tone="success">{saved}</Notice> : null}
 
           <OpenCharges

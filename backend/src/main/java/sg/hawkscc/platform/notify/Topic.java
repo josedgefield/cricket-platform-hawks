@@ -7,7 +7,8 @@ import java.util.Optional;
 public enum Topic {
     NOTICES("notices", "New club notices"),
     TEAM("team", "You're picked in the team"),
-    FIXTURE_CHANGES("fixture_changes", "Cancelled matches");
+    FIXTURE_CHANGES("fixture_changes", "Cancelled matches"),
+    PAYMENTS("payments", "Payment reminders");
 
     private final String code;
     private final String label;

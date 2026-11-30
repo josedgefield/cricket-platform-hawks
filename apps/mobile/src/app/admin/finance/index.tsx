@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AdminOnly, BackLink } from '@/components/admin';
 import { ChargeForm } from '@/components/finance-forms';
+import { RemindersCard } from '@/components/reminders';
 import { Body, Button, Card, Chip, EmptyState, ErrorState, Loading, Notice, Screen, SectionTitle, Segmented, useTheme } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { api, type FinanceOverview, type MemberBalance } from '@/lib/api';
@@ -47,6 +48,7 @@ function Finance() {
             <Button label="Charge everyone" variant="gold" onPress={() => setCharging(true)} />
           )}
 
+          <RemindersCard />
           <Reports />
 
           <SectionTitle>Members</SectionTitle>

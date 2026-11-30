@@ -125,6 +125,18 @@ export type NotificationSettings = {
 };
 export type CalendarFeed = { active: boolean; url: string | null };
 
+export type ReminderResult = { reminded: number; remindedRecently: number; nothingOwed: number; notActive: number };
+
+export type PaymentReminder = {
+  id: string;
+  memberId: string;
+  memberName: string;
+  owedCents: number;
+  overdueCents: number;
+  emailStatus: 'sending' | 'sent' | 'failed';
+  createdAt: string;
+};
+
 export type TwoFactorStatus = { enabled: boolean; required: boolean; adminLocked: boolean; recoveryCodesLeft: number };
 export type Invitation = { email: string; displayName: string; clubName: string };
 
@@ -506,6 +518,9 @@ export const api = {
     request<LinkResult>('POST', '/api/admin/stats/player-links', { player, source, sourceName }),
 
   myStatement: () => get<Statement>('/api/me/statement'),
+  sendReminders: (memberIds?: string[]) =>
+    request<ReminderResult>('POST', '/api/admin/finance/reminders', { memberIds: memberIds ?? [] }),
+  reminders: () => get<PaymentReminder[]>('/api/admin/finance/reminders'),
   financeOverview: () => get<FinanceOverview>('/api/admin/finance/overview'),
   memberStatement: (memberId: string) => get<Statement>(`/api/admin/finance/members/${enc(memberId)}/statement`),
   raiseCharges: (charges: {
