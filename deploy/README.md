@@ -75,11 +75,14 @@ minute while Caddy gets the certificate.
 3. **Invite people:** More → Manage users → Invite a member. Without email set up, the app shows an
    **invite link**: tap *Share link* and send it on WhatsApp. They open it, choose a password, and
    they're in. Make a committee member an **admin** from their page (support only).
-4. **Things to show:**
+4. **Things to show** (the full walk-through is `docs/16_MANUAL_TEST_CHECKLIST.md`):
    - **Home:** notices, with reactions and replies.
-   - **Matches:** fixtures, "can you play?", picking the team, results.
-   - **Stats:** SCA and BPL figures, added up per player.
-   - **Money:** what a player owes. An admin adds charges and records payments in Club finances.
+   - **Matches:** fixtures, "can you play?", picking the team, results; More → Match calendar puts
+     fixtures in anyone's phone calendar.
+   - **Stats:** SCA and BPL figures, added up per player; tap a player for their profile.
+   - **Money:** what a player owes. An admin adds charges, records payments, sends payment reminders
+     and downloads reports in Club finances.
+   - **More:** seasons and memberships, feedback to the committee, download my data, delete my account.
 5. On a phone, use the browser's **Add to Home Screen** for an app-like icon.
 
 > Admins and support need two-step sign-in before they can use admin features. Players don't, but
