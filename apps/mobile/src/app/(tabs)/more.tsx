@@ -49,8 +49,7 @@ export default function MoreScreen() {
 
       <Card style={styles.card}>
         <SectionTitle>Coming later</SectionTitle>
-        <Body muted>• Club notices with replies and reactions</Body>
-        <Body muted>• Notification settings</Body>
+        <Body muted>• Push notifications and settings</Body>
         <Body muted>• Privacy and account deletion</Body>
       </Card>
 
