@@ -34,3 +34,5 @@
 
 ## Manual QA per release
 Smoke test on one iOS and one Android device, plus Chrome and Safari. Checklist: login, home, pay sheet, availability, notification receipt, offline banner, dark mode, largest text size.
+
+The step-by-step checklist for a demo or release is `docs/16_MANUAL_TEST_CHECKLIST.md`.
