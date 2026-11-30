@@ -29,6 +29,8 @@ import sg.hawkscc.platform.SignIn;
 import sg.hawkscc.platform.TestcontainersConfiguration;
 import sg.hawkscc.platform.identity.MailGateway;
 import sg.hawkscc.platform.identity.OutboxMailGateway;
+import sg.hawkscc.platform.notify.OutboxPushGateway;
+import sg.hawkscc.platform.notify.PushGateway;
 
 /**
  * The ledger through the real HTTP API and a real Postgres. Each test invites its own members,
@@ -56,6 +58,9 @@ class FinanceApiIntegrationTest {
 
     @Autowired
     JdbcClient jdbc;
+
+    @Autowired
+    PushGateway push;
 
     RestClient http;
     String admin;
@@ -386,5 +391,48 @@ class FinanceApiIntegrationTest {
         assertThat(ledger).contains("\"Report Player\",payment,").contains(",-20.00,100.00");
 
         assertThat(call(HttpMethod.GET, "/api/admin/finance/reports/ledger.csv", p[1], null).status()).isEqualTo(403);
+    }
+
+    @Test
+    void remindersGoToMembersWhoOweAtMostOnceAWeek() {
+        String[] owes = player("Owes Money");
+        String[] square = player("All Square");
+        String phone = "ExponentPushToken[remind" + UUID.randomUUID().toString().replace("-", "") + "]";
+        assertThat(call(HttpMethod.POST, "/api/me/devices", owes[1], Map.of("token", phone, "platform", "android")).status())
+                .isEqualTo(204);
+        charge(owes[0], "Match fee vs Reminder XI", 2_500, LocalDate.now().minusDays(3));
+
+        assertThat(call(HttpMethod.POST, "/api/admin/finance/reminders", owes[1], Map.of()).status()).isEqualTo(403);
+
+        Result first = call(HttpMethod.POST, "/api/admin/finance/reminders", admin,
+                Map.of("memberIds", List.of(owes[0], square[0])));
+        assertThat(first.status()).isEqualTo(200);
+        assertThat(first.get("reminded")).isEqualTo(1);
+        assertThat(first.get("nothingOwed")).isEqualTo(1);
+
+        String email = (String) call(HttpMethod.GET, "/api/admin/members/" + owes[0], admin, null).get("email");
+        var sent = ((OutboxMailGateway) mail).sentTo(email).getLast();
+        assertThat(sent.subject()).endsWith("payment reminder");
+        assertThat(sent.text()).contains("S$25.00").contains("overdue").contains("Match fee vs Reminder XI").contains("/money");
+
+        // The push says nothing about amounts: lock screens are public.
+        assertThat(((OutboxPushGateway) push).sentTo(phone)).singleElement().satisfies(m -> {
+            assertThat(m.title()).isEqualTo("Payment reminder");
+            assertThat(m.body()).doesNotContain("S$");
+            assertThat(m.data().get("path")).isEqualTo("/money");
+        });
+
+        Result again = call(HttpMethod.POST, "/api/admin/finance/reminders", admin, Map.of("memberIds", List.of(owes[0])));
+        assertThat(again.get("reminded")).isEqualTo(0);
+        assertThat(again.get("remindedRecently")).isEqualTo(1);
+
+        List<Map<String, Object>> recent = http.get().uri("/api/admin/finance/reminders")
+                .headers(h -> h.setBearerAuth(admin)).retrieve().body(new ParameterizedTypeReference<>() {
+                });
+        assertThat(recent).anySatisfy(r -> {
+            assertThat(r.get("memberId")).isEqualTo(owes[0]);
+            assertThat(r.get("emailStatus")).isEqualTo("sent");
+            assertThat(((Number) r.get("owedCents")).longValue()).isEqualTo(2_500L);
+        });
     }
 }

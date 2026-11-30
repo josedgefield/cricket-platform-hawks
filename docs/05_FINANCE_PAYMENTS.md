@@ -87,6 +87,7 @@ overdue = open/part_paid AND due_date < today (Asia/Singapore)
   - overdue at 1, 14 and 30 days;
   - at most 1 reminder per member per 5 days;
   - the treasurer can pause reminders for a member (hardship).
+  - **Built so far:** an admin sends them (Club finances → *Remind everyone who owes*, or *Send a payment reminder* on a member's page): `POST /api/admin/finance/reminders` (`memberIds`, empty for everyone active who owes), `GET /api/admin/finance/reminders` (the last 50). Each member is reminded at most **once every 7 days** (`payment_reminders`, V14); the email lists each unpaid charge with its due date and the total overdue; the push notification (topic `payments`, which members can turn off) never shows amounts. Sending is in the background; each reminder's email result is stored, and each is audited. **Not yet:** the automatic schedule (due in 7 days, overdue at 1/14/30), the hardship pause.
 - **Reports (CSV and print view):**
   - outstanding by member (aged 0–30/31–60/61–90/90+);
   - collections by month and method;

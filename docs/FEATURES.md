@@ -38,7 +38,7 @@ progress reports themselves live in the Obsidian vault, not in this repo.
 | 8 | PayNow QR, "I've paid" claims, treasurer confirmation | 1 | FI-4, FI-5, FI-6 | Blocked | PayNow recipient account (Q3) |
 | 9 | Excel import of members and opening balances | 1 | docs/11 | Blocked | Masked Excel sample (Q1) |
 | 10 | Bank statement matching | 1 | FI-7 | Blocked | Which bank (Q3) |
-| 11 | Finance reports and payment reminders | 1 | FI-10, FI-11 | Partly done | Reports done (balances with overdue ageing, full ledger, as CSV from Club finances); reminders need push or email (Q24) |
+| 11 | Finance reports and payment reminders | 1 | FI-10, FI-11 | Partly done | Reports (balances with overdue ageing, full ledger, CSV). Reminders sent by an admin (everyone who owes, or one member) by email and push, at most weekly. Not yet: automatic schedule, hardship pause, collections-by-month and reconciliation pack |
 | 12 | Fixtures and results | 2 | CR-1 | Done | Entered by admins in the app; importing from SCA waits on Q4 |
 | 13 | Availability and XI selection | 2 | CR-2, CR-3 | Done | One squad for now; no reminders or push when the team is announced |
 | 14 | Announcements with replies and reactions | 2 | CO-1, CO-2 | Done | Audience is all members; optional email copy. No attachments, scheduling or push yet |
