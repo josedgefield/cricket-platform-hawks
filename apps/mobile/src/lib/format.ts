@@ -150,3 +150,8 @@ export function initials(name: string): string {
   const last = words.length > 1 ? words[words.length - 1][0] ?? '' : '';
   return (first + last).toUpperCase();
 }
+
+/** Adds "*" to a figure a stats admin corrected (see PlayerStats.corrected). */
+export function correctedMark(text: string, corrected: boolean): string {
+  return corrected && text !== '—' ? text + '*' : text;
+}

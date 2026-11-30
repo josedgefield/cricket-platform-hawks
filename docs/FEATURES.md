@@ -46,13 +46,13 @@ progress reports themselves live in the Obsidian vault, not in this repo.
 | 16 | Stats import, API and app Stats tab | 3 | CR-4, CR-5, CR-6 | Done | BPL 2025 + SCA Div 3 2025 bundled and added up per player; admins import more from the app |
 | 17 | Stats import screen with preview | 3 | CR-5 | Done | Paste a table, check what it would do (new names, warnings, errors), then import |
 | 18 | Link one player's names across sources | 3 | CR-4 | Done | From the Import stats screen; Vishal link still unconfirmed (Q23) |
-| 19 | Audited stats corrections | 3 | CR-7 | Not started | — |
+| 19 | Audited stats corrections | 3 | CR-7 | Done | Admins correct one imported figure on a player's profile, with a reason; shown with "*", audited, withdrawable; the import is never changed |
 | 20 | SCA stats | 3 | CR-5 | Done | Div 3 2025 bundled; updates are manual imports until Q4 decides on scheduled fetching |
 | 21 | Scheduled sync from export links | 3 | CR-5 | Blocked | SCA permission (Q19) |
 | 22 | Match scorecards, player profiles, charts | 3 | CR-4, CR-8 | Partly done | Player profiles: tap a player on Stats for totals, each competition, and runs/wickets bars. Scorecards wait on per-match data from SCA and CricHeroes |
 | 23 | Calendar feed and venue info | 4 | CO-4, CO-5 | Done | More → Match calendar: a private link for Google/Apple/Outlook calendars (per-fixture "add to calendar" not yet) |
 | 24 | Feedback form | 4 | CO-6 | Done | More → Feedback, optionally anonymous; admins work through it in More → Feedback inbox |
-| 25 | Privacy notice, consents, account deletion | 4 | ID-5, WEB-2 | Not started | DPO named (Q13), consent for public names (Q22) |
+| 25 | Privacy notice, consents, account deletion | 4 | ID-5, WEB-2 | Partly done | Draft privacy notice, "Download my data", "Delete my account" requests handled by support (erases personal details, keeps anonymised finance). Waiting: DPO named and notice approved (Q13); consent for public names (Q22) |
 | 26 | Public club website | 4 | WEB-1 | Not started | Domain (Q15) |
 | 27 | App Store and Play Store release | 4 | NF-9 | Not started | Developer accounts (Q16) |
 | 28 | Card and PayNow payments via Stripe | 5 | FI-12 | Blocked | Club registration with a UEN (Q14) |

@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { CalendarCard } from '@/components/calendar';
 import { FeedbackForm } from '@/components/feedback';
 import { NotificationsCard } from '@/components/notifications';
+import { PrivacyCard } from '@/components/privacy';
 import { TwoFactorCard } from '@/components/two-factor';
 import { Body, Button, Card, Chip, Field, Notice, Screen, SectionTitle, useTheme } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -41,6 +42,11 @@ export default function MoreScreen() {
             <Text>Feedback inbox →</Text>
           </Link>
         ) : null}
+        {me.role === 'superuser' ? (
+          <Link href="/admin/privacy" style={[styles.link, { color: t.link }]}>
+            <Text>Privacy requests →</Text>
+          </Link>
+        ) : null}
       </Card>
 
       <ProfileForm />
@@ -50,11 +56,7 @@ export default function MoreScreen() {
       <CalendarCard />
 
       <FeedbackForm />
-
-      <Card style={styles.card}>
-        <SectionTitle>Coming later</SectionTitle>
-        <Body muted>• Privacy and account deletion</Body>
-      </Card>
+      <PrivacyCard />
 
       <Button label="Sign out" variant="outline" onPress={() => void auth.signOut()} />
     </Screen>

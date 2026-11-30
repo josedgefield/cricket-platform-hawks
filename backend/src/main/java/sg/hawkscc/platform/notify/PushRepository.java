@@ -42,6 +42,12 @@ class PushRepository {
                 .param("token", token).param("reason", reason).update();
     }
 
+    /** Personal data erased: forget their phones and settings entirely. */
+    void forget(UUID memberId) {
+        jdbc.sql("delete from push_devices where member_id = :member").param("member", memberId).update();
+        jdbc.sql("delete from notification_settings where member_id = :member").param("member", memberId).update();
+    }
+
     int activeDevices(UUID memberId) {
         return jdbc.sql("select count(*) from push_devices where member_id = :member and disabled_at is null")
                 .param("member", memberId).query(Integer.class).single();
