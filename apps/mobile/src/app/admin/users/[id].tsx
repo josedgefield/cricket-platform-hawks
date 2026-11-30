@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { AdminOnly, BackLink, RoleChip, StatusChip } from '@/components/admin';
+import { AdminOnly, BackLink, InviteLink, RoleChip, StatusChip } from '@/components/admin';
 import {
   Body,
   Button,
@@ -156,6 +156,7 @@ function EditForm({ member, onChange }: { member: Member; onChange: (m: Member) 
 
 function StatusActions({ member, onChange }: { member: Member; onChange: (m: Member) => void }) {
   const [confirming, setConfirming] = useState(false);
+  const [link, setLink] = useState<string | null>(null);
   const [result, setResult] = useState<Result>(null);
   const [busy, setBusy] = useState(false);
 
@@ -165,6 +166,7 @@ function StatusActions({ member, onChange }: { member: Member; onChange: (m: Mem
     try {
       const updated = await action();
       onChange(updated);
+      setLink(updated.inviteLink ?? null);
       setResult(
         updated.inviteEmailError && updated.status === 'invited'
           ? { tone: 'warning', text: `The email failed: ${updated.inviteEmailError}` }
@@ -182,6 +184,7 @@ function StatusActions({ member, onChange }: { member: Member; onChange: (m: Mem
     <Card style={styles.card}>
       <SectionTitle>Account</SectionTitle>
       {result ? <Notice tone={result.tone}>{result.text}</Notice> : null}
+      {link ? <InviteLink name={member.displayName} link={link} /> : null}
       <View style={styles.actions}>
         {member.status === 'invited' ? (
           <Button

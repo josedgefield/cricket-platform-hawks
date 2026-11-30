@@ -175,6 +175,21 @@ class IdentityApiIntegrationTest {
     }
 
     @Test
+    void theAdminGetsTheInviteLinkOnceToShareThemselves() {
+        String email = unique("Shared");
+        Result invited = invite(superToken, email, "Shared Link", null);
+        String link = (String) invited.get("inviteLink");
+        assertThat(link).isEqualTo("http://localhost:8081/accept-invite?token=" + linkToken(email));
+        // Only a hash is stored, so later reads can't show it.
+        assertThat(call(HttpMethod.GET, "/api/admin/members/" + invited.get("id"), superToken, null).get("inviteLink")).isNull();
+        // Resending makes a new link and the old one stops working.
+        Result resent = call(HttpMethod.POST, "/api/admin/members/" + invited.get("id") + "/resend-invite", superToken, null);
+        assertThat((String) resent.get("inviteLink")).isNotEqualTo(link).contains("/accept-invite?token=");
+        String oldToken = link.substring(link.indexOf("token=") + 6);
+        assertThat(call(HttpMethod.GET, "/api/auth/invitations/" + oldToken, null, null).status()).isEqualTo(410);
+    }
+
+    @Test
     void unknownAndBadLinksAreRefused() {
         assertThat(call(HttpMethod.GET, "/api/auth/invitations/not-a-real-token", null, null).status()).isEqualTo(404);
         String email = unique("Late");

@@ -30,7 +30,7 @@ class IdentityMailer {
     /** Sends the invite. Returns the error to show admins if it couldn't be sent. */
     Optional<String> sendInvite(String to, String name, String invitedBy, String token, Duration validFor) {
         String clubName = club.current().name();
-        String link = baseUrl + "/accept-invite?token=" + token;
+        String link = inviteLink(token);
         String days = validFor.toDays() + " days";
         String by = invitedBy == null ? "The club" : invitedBy;
         String text = """
@@ -52,6 +52,11 @@ class IdentityMailer {
                 <p style="color:#666">If you weren't expecting this, you can ignore this email.</p>""".formatted(
                 esc(name), esc(by), esc(clubName), esc(link), days));
         return send(new MailGateway.Email(to, "You're invited to the " + clubName + " app", text, html));
+    }
+
+    /** The link that opens the app's accept-invite screen. */
+    String inviteLink(String token) {
+        return baseUrl + "/accept-invite?token=" + token;
     }
 
     Optional<String> sendPasswordReset(String to, String name, String token, Duration validFor) {

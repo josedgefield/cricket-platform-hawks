@@ -72,3 +72,14 @@ jobs:
             apps/mobile/dist/
           retention-days: 7
           if-no-files-found: ignore
+
+  web-image:
+    name: Web image
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      # Proves the image the server builds (deploy/compose.prod.yaml) still builds.
+      - name: Build image
+        run: docker build --build-arg EXPO_PUBLIC_API_URL=https://hawks.example.org --tag hawks-web:ci apps/mobile

@@ -100,6 +100,8 @@ export type Member = {
   lastSignInAt: string | null;
   /** Whether the signed-in member may change this member. */
   manageable: boolean;
+  /** Only in the answer to an invite or resend: the link to send yourself, e.g. on WhatsApp. */
+  inviteLink?: string | null;
 };
 
 export type SignedIn = { token: string; member: Member };

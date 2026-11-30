@@ -1,70 +1,136 @@
-# Deploying to an Oracle Cloud Always Free VM
+# Putting the app online
 
-> **Status:** reviewed draft. These steps have not yet been run against a real VM. Do
-> the first deployment together with someone technical, and fix this file as you go.
+One small server runs everything: the web app, the API, Postgres, and Caddy for HTTPS. People
+open one address in a browser (phone or computer) and sign in. The phone apps for the App
+Store and Play Store come later; the web address works on phones today.
 
-**Target:** one Arm VM in Oracle's Singapore region running three containers (the app,
-Postgres and Caddy for HTTPS), with nightly encrypted backups to Oracle Object Storage.
-**Cost:** S$0 on Always Free, plus a domain.
+**Cost:** S$0 on Oracle Cloud's Always Free tier. A domain is optional for a demo (see step 4).
+**Time:** about an hour the first time, most of it creating the Oracle account and VM.
 
-## 1. Create the VM (once)
-1. **Create an Oracle Cloud account,** home region **Singapore**. Signing up needs a card for verification.
-2. **Create the instance:** Compute → Instances → Create.
-   - **Shape:** `VM.Standard.A1.Flex` (Arm), with 2 OCPU and 12 GB RAM. That's well within Always Free.
+> **Status:** these steps have not been run against a real VM yet. Do the first one with
+> someone comfortable with a terminal, and fix this file where it's wrong.
+
+## 1. Create the server (once)
+1. **Create an Oracle Cloud account** (https://www.oracle.com/cloud/free/), home region **Singapore**.
+   Signing up needs a card for verification; Always Free resources aren't charged.
+2. **Create an instance:** Compute → Instances → Create instance.
    - **Image:** Ubuntu 24.04.
-   - **SSH:** add your public key.
-   - If you see "out of capacity", try again later or pick another availability domain.
-3. **Open ports 80 and 443** in two places:
-   - the subnet's security list (Ingress, TCP, from `0.0.0.0/0`);
-   - the VM's own firewall: `sudo iptables -I INPUT -p tcp -m multiport --dports 80,443 -j ACCEPT && sudo netfilter-persistent save`
-4. **Point your domain** (for example `api.<club-domain>`) at the VM's public IP with an A record.
+   - **Shape:** `VM.Standard.A1.Flex` (Ampere/Arm), 2 OCPU and 12 GB memory (within Always Free).
+   - **SSH keys:** upload your public key, or let Oracle generate one and download it.
+   - "Out of capacity"? Try another availability domain, or again later.
+3. **Note the public IP address** shown on the instance page, e.g. `203.0.113.10`.
+4. **Open ports 80 and 443:**
+   - In the console: the instance's subnet → Security list → Add ingress rules: source `0.0.0.0/0`,
+     TCP, destination ports `80` and `443`.
+   - On the server (step 2 below), Ubuntu's own firewall too:
+     `sudo iptables -I INPUT -p tcp -m multiport --dports 80,443 -j ACCEPT && sudo netfilter-persistent save`
 
-## 2. Install Docker
+## 2. Connect and install Docker
 ```bash
+ssh ubuntu@203.0.113.10          # your IP; add -i path/to/key if Oracle generated the key
 curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker $USER   # log out and back in
-sudo apt-get install -y age     # for encrypted backups
+sudo usermod -aG docker $USER    # then log out and back in
 ```
 
-## 3. First deployment
+## 3. Get the code
 ```bash
 sudo mkdir -p /opt/hawks && sudo chown $USER /opt/hawks && cd /opt/hawks
 git clone https://github.com/josedgefield/cricket-platform-hawks.git src
-cp src/deploy/{compose.prod.yaml,Caddyfile,backup.sh,.env.example} .
-cp .env.example .env && chmod 600 .env && nano .env    # set domain, password, backup key
+cp src/deploy/compose.prod.yaml src/deploy/Caddyfile src/deploy/backup.sh src/deploy/.env.example .
+cp .env.example .env && chmod 600 .env
 ```
+The repository is private: `git clone` asks for your GitHub username and a personal access
+token (GitHub → Settings → Developer settings → Fine-grained tokens, read access to this repo).
 
-CI doesn't publish an image yet, so build one on the VM. The Dockerfile builds for the VM's own architecture (Arm):
+## 4. Settings (`nano .env`)
+| Setting | What to put |
+|---|---|
+| `HAWKS_DOMAIN` | **Demo without a domain:** your IP with dashes plus `.sslip.io`, e.g. `203-0-113-10.sslip.io`. It points at your server for free, and Caddy gets a real HTTPS certificate for it. **Later:** your club domain, e.g. `app.hawkscc.sg`, with an A record pointing at the IP |
+| `POSTGRES_PASSWORD` | A long random string (`openssl rand -base64 32`) |
+| `HAWKS_BOOTSTRAP_SUPERUSER_EMAIL` | Your email: the first support account |
+| `HAWKS_BOOTSTRAP_SUPERUSER_NAME` | Your name |
+| `HAWKS_BOOTSTRAP_SUPERUSER_PASSWORD` | **Without email set up (a demo):** a password of 8+ characters, so you can sign in straight away. Remove it after your first sign-in. **With email:** leave empty and you'll get an invite email instead |
+| `HAWKS_DEMO_DATA` | `true` to start with two example notices and two example fixtures (only added while there are none) |
+| `SMTP_*`, `HAWKS_MAIL_FROM` | Optional for a demo (see "Email" below). Without them, invites show a link you share yourself |
+| `BACKUP_*` | Needed for real use; can wait for a demo (step 7) |
+
+Delete the lines you don't use, or leave them empty.
+
+## 5. Start it
 ```bash
-docker build -t hawks-platform:local src/backend
+cd /opt/hawks
+docker build -t hawks-platform:local src/backend          # the API (5-10 minutes the first time)
 echo "HAWKS_IMAGE=hawks-platform:local" >> .env
-docker compose -f compose.prod.yaml --env-file .env up -d
-docker compose -f compose.prod.yaml logs -f app    # wait for "Started HawksApplication"
-curl https://<your-domain>/actuator/health         # {"status":"UP"}
+docker compose -f compose.prod.yaml --env-file .env up -d --build   # builds the web app too
+docker compose -f compose.prod.yaml logs -f app            # wait for "Started HawksApplication", then Ctrl+C
 ```
+Open `https://<HAWKS_DOMAIN>` (e.g. `https://203-0-113-10.sslip.io`). The first visit can take a
+minute while Caddy gets the certificate.
 
-## 4. Updates
+## 6. Show it to people
+1. **Sign in** with the bootstrap email and password. Then in **More → Change password** pick a new
+   one, and remove `HAWKS_BOOTSTRAP_SUPERUSER_PASSWORD` from `.env`.
+2. **Invite people:** More → Manage users → Invite a member. Without email set up, the app shows an
+   **invite link**: tap *Share link* and send it on WhatsApp. They open it, choose a password, and
+   they're in. Make a committee member an **admin** from their page (support only).
+3. **Things to show:**
+   - **Home:** notices, with reactions and replies.
+   - **Matches:** fixtures, "can you play?", picking the team, results.
+   - **Stats:** SCA and BPL figures, added up per player.
+   - **Money:** what a player owes. An admin adds charges and records payments in Club finances.
+4. On a phone, use the browser's **Add to Home Screen** for an app-like icon.
+
+> The demo has **no two-step sign-in for admins yet**. Use example amounts, not the club's real
+> finances, until that is built (`docs/FEATURES.md` #3).
+
+## Email (when you're ready)
+Invites and password resets need an email sender. You need a domain for this (`docs/15` Q24):
+buy one, create a free Brevo account, verify the domain, add the DNS records Brevo shows, then set
+in `.env`:
+```
+HAWKS_MAIL_FROM=Hawks CC <admin@your-domain>
+SMTP_HOST=smtp-relay.brevo.com
+SMTP_PORT=587
+SMTP_USERNAME=<from Brevo>
+SMTP_PASSWORD=<from Brevo>
+```
+and restart: `docker compose -f compose.prod.yaml --env-file .env up -d`.
+
+Until email is set up, **"Forgot password" can't send its link**, so someone who forgets their
+password is stuck. For a demo, suggest people let their phone or browser save the password.
+
+## Updating to a newer version
 ```bash
 cd /opt/hawks/src && git pull && cd ..
 docker build -t hawks-platform:local src/backend
-docker compose -f compose.prod.yaml --env-file .env up -d   # migrations run on start
+docker compose -f compose.prod.yaml --env-file .env up -d --build   # database changes run on start
 ```
-Once a GitHub Actions job publishes images to GHCR, this becomes `docker compose pull && docker compose up -d`, triggered over SSH from CI.
 
-## 5. Backups (set up on day one)
-1. **Make a backup key on your own computer, not the server:** `age-keygen -o hawks-backup.key`. Store the file in the club's password manager. Put its **public** key (`age1…`) in `.env` as `BACKUP_AGE_RECIPIENT`.
-2. **Create a bucket:** Object Storage → Create bucket `hawks-backups` (private), with a lifecycle rule that deletes objects after 90 days.
+## 7. Backups (before real data goes in)
+1. **Make a backup key on your own computer, not the server:** `age-keygen -o hawks-backup.key`.
+   Keep the file in the club's password manager. Put its **public** key (`age1…`) in `.env` as
+   `BACKUP_AGE_RECIPIENT`. On the server: `sudo apt-get install -y age`.
+2. **Create a bucket:** Object Storage → Create bucket `hawks-backups` (private), with a lifecycle
+   rule that deletes objects after 90 days.
 3. **Set up the OCI CLI** on the VM (`oci setup config`) with a user that can only write to that bucket.
-4. **Schedule the backup:** `crontab -e` → `15 3 * * * cd /opt/hawks && ./backup.sh >> backup.log 2>&1`
+4. **Schedule it:** `crontab -e` → `15 3 * * * cd /opt/hawks && ./backup.sh >> backup.log 2>&1`
 5. **Restore drill, every quarter:**
-   ```bash
-   age -d -i hawks-backup.key hawks-<stamp>.sql.gz.age | gunzip | psql <scratch database>
-   ```
-   Check that the row counts look right, then write down the date in `docs/09`.
+   `age -d -i hawks-backup.key hawks-<stamp>.sql.gz.age | gunzip | psql <scratch database>`,
+   check the row counts look right, and note the date in `docs/09`.
+
+## If something goes wrong
+| Problem | Check |
+|---|---|
+| The address doesn't load at all | Ports 80/443 open in both places (step 1.4)? `docker compose -f compose.prod.yaml ps` shows all three running? |
+| Certificate error | `docker compose -f compose.prod.yaml logs caddy`. With sslip.io, the dashes must match the IP exactly |
+| "Can't reach the club server" in the app | `docker compose -f compose.prod.yaml logs app` |
+| Can't sign in as the bootstrap user | The account is only created when no superuser exists yet. Check the app log for "Created the first superuser" |
+| Out of disk | `docker system prune` removes old images |
 
 ## Security notes
-- Only ports 80 and 443 are open; Postgres and the app are not reachable from outside.
+- Only ports 80 and 443 are open. Postgres and the API container aren't reachable from outside.
 - `.env` holds secrets: `chmod 600`, never committed.
-- The `prod` profile has **no admin login** until the identity module ships, so admin endpoints return 401.
 - Turn on unattended security updates: `sudo apt-get install unattended-upgrades`.
-- **Idle reclamation (verify the current policy):** Oracle may stop Always Free instances it considers idle. It looks at very low CPU, network and memory use over 7 days, and a small club app could meet that. The usual fix is to upgrade the account to Pay As You Go: Always Free resources stay free, but set a budget alert of S$1 so any accidental paid resource is noticed. Either way, the backups mean the app can be restored on another host.
+- **Idle reclamation:** Oracle may stop Always Free instances that look idle for 7 days. Upgrading
+  the account to Pay As You Go avoids that while Always Free resources stay free; set a S$1 budget
+  alert. The backups mean the app can be restored elsewhere either way.

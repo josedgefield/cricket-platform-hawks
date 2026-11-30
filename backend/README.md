@@ -124,8 +124,11 @@ Nobody signs themselves up. Roles: **player**, **admin** and **superuser** (supp
 - **Locally:** sign in as the dev superuser above, open *More → Manage users* in the app and invite
   someone. The email appears in Mailpit (http://localhost:8025); its link opens the app's
   *accept invite* screen, where they choose a password.
-- **On a server:** set `HAWKS_BOOTSTRAP_SUPERUSER_EMAIL` (and the SMTP settings) in `deploy/.env`.
-  On first start, if no superuser exists, that person gets an invite. They invite everyone else.
+- **On a server:** set `HAWKS_BOOTSTRAP_SUPERUSER_EMAIL` in `deploy/.env`. On first start, if no
+  superuser exists, that person gets an invite email, or, with `HAWKS_BOOTSTRAP_SUPERUSER_PASSWORD`,
+  can sign in straight away. They invite everyone else.
+- **Invite links:** the answer to an invite or resend includes `inviteLink`, once, so an admin can
+  send it themselves (e.g. on WhatsApp) when email isn't set up. Only its hash is stored.
 - **API:** `/api/auth/*` (sign-in, sign-out, invitations, password reset), `/api/me`,
   `/api/admin/members/*`. Send the token from sign-in as `Authorization: Bearer <token>`.
 - Sessions end after 60 days without use for players, 14 days for admins and superusers, and at

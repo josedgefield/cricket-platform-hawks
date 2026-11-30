@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AdminOnly, BackLink, RoleChip, StatusChip } from '@/components/admin';
+import { AdminOnly, BackLink, InviteLink, RoleChip, StatusChip } from '@/components/admin';
 import {
   Body,
   Button,
@@ -127,13 +127,15 @@ function InviteForm({ onInvited }: { onInvited: () => void }) {
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState<Role>('player');
   const [result, setResult] = useState<{ tone: 'success' | 'error' | 'warning'; text: string } | null>(null);
+  const [shared, setShared] = useState<{ name: string; link: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   if (!open) {
     return (
       <View style={{ gap: Spacing.sm }}>
         {result ? <Notice tone={result.tone}>{result.text}</Notice> : null}
-        <Button label="Invite a member" variant="gold" onPress={() => { setResult(null); setOpen(true); }} />
+        {shared ? <InviteLink name={shared.name} link={shared.link} /> : null}
+        <Button label="Invite a member" variant="gold" onPress={() => { setResult(null); setShared(null); setOpen(true); }} />
       </View>
     );
   }
@@ -157,9 +159,10 @@ function InviteForm({ onInvited }: { onInvited: () => void }) {
       setPhone('');
       setRole('player');
       setOpen(false);
+      setShared(m.inviteLink ? { name: m.displayName, link: m.inviteLink } : null);
       setResult(
         m.inviteEmailError
-          ? { tone: 'warning', text: `${m.displayName} was added, but the email failed: ${m.inviteEmailError}. Open them to resend.` }
+          ? { tone: 'warning', text: `${m.displayName} was added, but the email failed: ${m.inviteEmailError}. You can send them the link below instead.` }
           : { tone: 'success', text: `Invite sent to ${m.email}. The link works for 7 days.` },
       );
       onInvited();
