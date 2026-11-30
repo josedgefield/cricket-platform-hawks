@@ -56,6 +56,7 @@ The `comms` module (`V6__announcements.sql`, `/api/notices/*`, `/api/admin/notic
 ## Feedback
 - A simple form with category (app bug, club suggestion, other) and optional anonymity. It goes to the committee inbox in the admin console.
 - Anonymous feedback stores no member id. Rate limiting uses a short-lived hashed token.
+- **Built (2026-11-30):** More → Feedback (club, app or other; optionally anonymous) and More → Feedback inbox for admins (new, read, done; status changes are audited). Each member can send 5 an hour.
 
 ## WhatsApp coexistence
 The app does not replace casual chat. Recommended rule: **"If it matters, it's in the app."** That covers fees, selections, fixture changes and official notices. WhatsApp stays for banter.

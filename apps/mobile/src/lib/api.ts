@@ -192,6 +192,16 @@ export type FinanceOverview = {
   members: MemberBalance[];
 };
 
+export type FeedbackItem = {
+  id: string;
+  category: 'app' | 'club' | 'other';
+  body: string;
+  status: 'new' | 'read' | 'done';
+  /** Null when sent anonymously. */
+  from: string | null;
+  createdAt: string;
+};
+
 // ---- Stats admin (backend stats module) ----
 
 export type StatsKind = 'batting' | 'bowling' | 'fielding' | 'standings';
@@ -445,6 +455,11 @@ export const api = {
   selectTeam: (id: string, players: { memberId: string; role: SelectionRole }[], publish: boolean) =>
     request<FixtureDetail>('PUT', `/api/admin/fixtures/${enc(id)}/selection`, { players, publish }),
 
+  sendFeedback: (f: { category: 'app' | 'club' | 'other'; body: string; anonymous: boolean }) =>
+    request<void>('POST', '/api/feedback', f),
+  feedback: (status?: 'new' | 'read' | 'done') => get<FeedbackItem[]>(`/api/admin/feedback${status ? `?status=${status}` : ''}`),
+  setFeedbackStatus: (id: string, status: 'new' | 'read' | 'done') =>
+    request<void>('PUT', `/api/admin/feedback/${enc(id)}/status`, { status }),
   createCompetition: (c: { source: SourceCode; name: string; season?: string }) =>
     request<{ id: string }>('POST', '/api/admin/stats/competitions', c),
   previewImport: (competitionId: string, kind: StatsKind, content: string) =>
