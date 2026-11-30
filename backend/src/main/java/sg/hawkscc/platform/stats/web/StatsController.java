@@ -34,6 +34,11 @@ class StatsController {
         return stats.players("all".equalsIgnoreCase(source) ? null : Source.fromCode(source), competitionId);
     }
 
+    @GetMapping("/players/{playerId}")
+    StatsViews.PlayerProfile player(@PathVariable UUID playerId) {
+        return stats.profile(playerId);
+    }
+
     @GetMapping("/competitions")
     List<StatsViews.Competition> competitions() {
         return stats.competitions();
