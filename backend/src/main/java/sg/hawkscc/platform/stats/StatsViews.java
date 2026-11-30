@@ -16,10 +16,21 @@ public final class StatsViews {
      * One player, from one source or all sources added together. {@code recovered} lists the
      * counts (e.g. "batting.balls") that include a value a source didn't print but that exactly
      * one whole number reproduces from its published rate. Clients mark these counts, and the rates
-     * calculated from them, so readers can tell them from printed figures.
+     * calculated from them, so readers can tell them from printed figures. {@code corrected} lists
+     * the figures that include a stats admin's correction (see {@link Correction}).
      */
     public record PlayerStats(UUID playerId, String name, List<String> sources, Integer matches, Batting batting,
-                              Bowling bowling, Fielding fielding, List<String> recovered, Coverage coverage) {
+                              Bowling bowling, Fielding fielding, List<String> recovered, Coverage coverage,
+                              List<String> corrected) {
+    }
+
+    /**
+     * A stats admin's correction of one imported figure. {@code corrected} on PlayerStats lists
+     * the figures that include one; the imported value stays stored and can be restored by
+     * withdrawing the correction.
+     */
+    public record Correction(UUID id, UUID playerId, String player, UUID competitionId, String competition,
+                             String field, int value, String reason, Instant createdAt, boolean live) {
     }
 
     /**
