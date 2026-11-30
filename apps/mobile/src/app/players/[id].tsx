@@ -2,11 +2,13 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { BackLink } from '@/components/admin';
+import { StatCorrections } from '@/components/stat-corrections';
 import { Body, Card, Chip, ErrorState, Loading, Screen, SectionTitle, useTheme } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { api, type PlayerStats, type SourceCode } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { coverageNote, num, rate, recoveredMark, type Rate } from '@/lib/format';
+import { canManageMembers } from '@/lib/members';
+import { correctedMark, coverageNote, num, rate, recoveredMark, type Rate } from '@/lib/format';
 import { useAsync } from '@/lib/use-async';
 
 const SOURCE_LABEL: Record<SourceCode, string> = { sca: 'SCA', cricheroes: 'CricHeroes' };
@@ -57,9 +59,18 @@ export default function PlayerScreen() {
             </View>
           ))}
 
+          {canManageMembers(auth.member.role) ? (
+            <StatCorrections
+              playerId={profile.data.playerId}
+              competitions={profile.data.competitions.map((c) => c.competition)}
+              onChange={profile.reload}
+            />
+          ) : null}
+
           <Body muted style={styles.footnote}>
             "—" means the source didn't publish that figure; we never estimate it. "†" marks a rate as the source
-            published it; "‡" a count worked out exactly from a published rate, or a rate calculated from one.
+            published it; "‡" a count worked out exactly from a published rate, or a rate calculated from one; "*" a
+            figure the club's stats admin corrected (the imported figure is kept).
           </Body>
         </>
       ) : null}
@@ -69,6 +80,7 @@ export default function PlayerScreen() {
 
 function Figures({ stats }: { stats: PlayerStats }) {
   const rec = (...fields: string[]) => fields.some((f) => stats.recovered?.includes(f));
+  const c = (text: string, field: string) => correctedMark(text, stats.corrected?.includes(field) ?? false);
   const derived = (r: Rate | undefined, ...inputs: string[]) => recoveredMark(rate(r), !r?.reported && rec(...inputs));
   const label = (s: string) => SOURCE_LABEL[s as SourceCode] ?? s;
   const b = stats.batting;
@@ -87,14 +99,14 @@ function Figures({ stats }: { stats: PlayerStats }) {
           title="Batting"
           note={coverageNote(stats.sources, stats.coverage?.batting, label)}
           cells={[
-            ['Runs', num(b.runs)],
-            ['Inns', num(b.inns)],
-            ['NO', recoveredMark(num(b.notOuts), rec('batting.notOuts'))],
-            ['HS', num(b.highScore)],
+            ['Runs', c(num(b.runs), 'batting.runs')],
+            ['Inns', c(num(b.inns), 'batting.inns')],
+            ['NO', recoveredMark(c(num(b.notOuts), 'batting.notOuts'), rec('batting.notOuts'))],
+            ['HS', c(num(b.highScore), 'batting.highScore')],
             ['Avg', derived(b.average, 'batting.notOuts')],
             ['SR', derived(b.strikeRate, 'batting.balls')],
-            ['Balls', recoveredMark(num(b.balls), rec('batting.balls'))],
-            ['4s / 6s', `${num(b.fours)} / ${num(b.sixes)}`],
+            ['Balls', recoveredMark(c(num(b.balls), 'batting.balls'), rec('batting.balls'))],
+            ['4s / 6s', `${c(num(b.fours), 'batting.fours')} / ${c(num(b.sixes), 'batting.sixes')}`],
           ]}
         />
       ) : null}
@@ -103,14 +115,14 @@ function Figures({ stats }: { stats: PlayerStats }) {
           title="Bowling"
           note={coverageNote(stats.sources, stats.coverage?.bowling, label)}
           cells={[
-            ['Wkts', num(w.wickets)],
+            ['Wkts', c(num(w.wickets), 'bowling.wickets')],
             ['Overs', w.overs ?? '—'],
-            ['Runs', recoveredMark(num(w.runs), rec('bowling.runs'))],
-            ['Mdns', num(w.maidens)],
+            ['Runs', recoveredMark(c(num(w.runs), 'bowling.runs'), rec('bowling.runs'))],
+            ['Mdns', c(num(w.maidens), 'bowling.maidens')],
             ['Econ', derived(w.economy, 'bowling.runs', 'bowling.balls')],
             ['Avg', derived(w.average, 'bowling.runs')],
             ['SR', derived(w.strikeRate, 'bowling.balls')],
-            ['Inns', num(w.inns)],
+            ['Inns', c(num(w.inns), 'bowling.inns')],
           ]}
         />
       ) : null}
@@ -119,10 +131,10 @@ function Figures({ stats }: { stats: PlayerStats }) {
           title="Fielding"
           note={coverageNote(stats.sources, stats.coverage?.fielding, label)}
           cells={[
-            ['Dis', num(f.dismissals)],
-            ['Ct', num(f.catches)],
-            ['St', num(f.stumpings)],
-            ['RO', num(f.runOuts)],
+            ['Dis', c(num(f.dismissals), 'fielding.dismissals')],
+            ['Ct', c(num(f.catches), 'fielding.catches')],
+            ['St', c(num(f.stumpings), 'fielding.stumpings')],
+            ['RO', c(num(f.runOuts), 'fielding.runOuts')],
           ]}
         />
       ) : null}
