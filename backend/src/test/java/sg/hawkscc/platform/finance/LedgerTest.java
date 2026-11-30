@@ -237,6 +237,16 @@ class LedgerTest {
     }
 
     @Test
+    void reportCellsAreSafeForSpreadsheets() {
+        assertThat(FinanceReports.dollars(123_450)).isEqualTo("1234.50");
+        assertThat(FinanceReports.dollars(-5)).isEqualTo("-0.05");
+        assertThat(FinanceReports.csv("Tan, \"Ah\" Kow")).isEqualTo("\"Tan, \"\"Ah\"\" Kow\"");
+        // A typed formula is shown as text, never run.
+        assertThat(FinanceReports.csv("=HYPERLINK(\"x\")")).isEqualTo("\"'=HYPERLINK(\"\"x\"\")\"");
+        assertThat(FinanceReports.csv("-1+1")).startsWith("\"'-");
+    }
+
+    @Test
     void moneyIsFormattedForMessages() {
         assertThat(Money.format(123_450)).isEqualTo("S$1,234.50");
         assertThat(Money.format(5)).isEqualTo("S$0.05");

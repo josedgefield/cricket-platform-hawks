@@ -4,10 +4,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AdminOnly, BackLink } from '@/components/admin';
 import { ChargeForm } from '@/components/finance-forms';
-import { Body, Button, Card, Chip, EmptyState, ErrorState, Loading, Screen, SectionTitle, Segmented, useTheme } from '@/components/ui';
+import { Body, Button, Card, Chip, EmptyState, ErrorState, Loading, Notice, Screen, SectionTitle, Segmented, useTheme } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { api, type FinanceOverview, type MemberBalance } from '@/lib/api';
 import { money } from '@/lib/format';
+import { saveTextFile } from '@/lib/save-file';
 import { useAsync } from '@/lib/use-async';
 
 export default function FinanceScreen() {
@@ -46,6 +47,8 @@ function Finance() {
             <Button label="Charge everyone" variant="gold" onPress={() => setCharging(true)} />
           )}
 
+          <Reports />
+
           <SectionTitle>Members</SectionTitle>
           <Segmented
             label="Show"
@@ -60,6 +63,36 @@ function Finance() {
         </>
       ) : null}
     </Screen>
+  );
+}
+
+function Reports() {
+  const [busy, setBusy] = useState<'balances' | 'ledger' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const download = async (report: 'balances' | 'ledger') => {
+    setBusy(report);
+    setError(null);
+    try {
+      const csv = await api.financeReport(report);
+      await saveTextFile(`hawks-${report}-${new Date().toISOString().slice(0, 10)}.csv`, csv);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <Card style={{ gap: Spacing.sm }}>
+      <SectionTitle>Reports</SectionTitle>
+      <Body muted>Spreadsheets (CSV) for the committee: balances with overdue amounts by age, and every charge and payment.</Body>
+      {error ? <Notice tone="error">{error}</Notice> : null}
+      <View style={styles.chips}>
+        <Button label="Balances" variant="outline" busy={busy === 'balances'} onPress={() => download('balances')} />
+        <Button label="Full ledger" variant="outline" busy={busy === 'ledger'} onPress={() => download('ledger')} />
+      </View>
+    </Card>
   );
 }
 
